@@ -136,7 +136,6 @@ st.write(
     "Please select your weapon:" 
 )
 
-
 col1, col2 = st.columns([3, 2], wrap=False)
 with col1:
     st.write("Do you have ranged or melee weapon?") 
@@ -152,142 +151,22 @@ with col2:
         selection_mode="single", 
         label_visibility="collapsed",
         width="stretch"  
-    ) 
+    )
 
-# Melee weapons and their base windup times by age 
-MELEE_WEAPONS = {
-    "Primitive": {
-        "Axe": 0.767,
-        "Bone": 0.600,
-        "Branch": 0.783,
-        "Club": 0.933,
-    },
-    "Medieval": {
-        "Sword & Shield": 0.567,
-        "Spear & Shield": 0.650,
-        "Scythe": 0.567,
-        "War Hammer": 0.783,
-        "Katana": 0.900,
-    },
-    "Early-Modern": {
-        "Executioner": 0.667,
-        "Pirate Sword": 0.767,
-        "Rapier": 0.667,
-    },
-    "Modern": {
-        "Baton": 0.583,
-        "Knuckle Dusters": 0.667,
-        "Riot Shield": 0.733,
-        "Wrench": 0.783,
-    },
-    "Space": {
-        "Robot Sword": 0.767,
-        "Saber": 0.783,
-    },
-    "Interstellar": {
-        "Double Saber": 0.750,
-        "Isobaric Cutter": 0.717,
-        "Light & Shield": 0.750,
-    },
-    "Multiverse": {
-        "Projected Cutlass": 0.700,
-        "Spearsh": 0.700,
-        "Trident": 0.700,
-        "Virtual Sword": 0.883,
-    },
-    "Quantum": {
-        "Black Hammer": 1.100,
-        "Black Spear": 0.900,
-        "Black Sword & Shield": 0.567,
-    },
-    "Underworld": {
-        "Soulpiercer": 0.817,
-        "Doom Mace": 0.900,
-        "Shadow Scimitar": 0.383,
-    },
-    "Divine": {
-        "Angelic Pitchfork": 0.667,
-        "Dragon Dagger": 0.733,
-        "Serpent Sword": 0.733,
-        "Siren's Song": 0.317,
-    },
-}
-
-# Ranged weapons and their base windup times by age 
-RANGED_WEAPONS = {
-    "Primitive": {
-        "Blowgun": 0.467,
-        "Rock": 0.683,
-        "Slinger": 1.083,
-    },
-    "Medieval": {
-        "Bow": 1.083,
-        "Tomahawk": 0.683,
-    },
-    "Early-Modern": {
-        "Crossbow": 0.567,
-        "Musket": 0.667,
-        "Dual Pistols": 0.833,
-    },
-    "Modern": {
-        "AK": 0.500,
-        "M4": 0.500,
-        "Sniper": 0.833,
-        "Uzi": 0.333,
-    },
-    "Space": {
-        "Blaster": 0.667,
-        "Space Gun": 0.717,
-        "Space Pistol": 0.917,
-    },
-    "Interstellar": {
-        "Ionic Blaster": 0.667,
-        "Plasma Rifle": 0.833,
-        "Ray Gun": 0.967,
-    },
-    "Multiverse": {
-        "Virtual Bow": 1.083,
-        "Virtual Gun": 0.833,
-    },
-    "Quantum": {
-        "Black Bow": 0.833,
-        "Black Gun": 1.000,
-        "Black Staff": 0.950,
-    },
-    "Underworld": {
-        "Infernal Trident": 1.000,
-        "Abyssal Fork": 0.817,
-    },
-    "Divine": {
-        "Staff": 0.833,
-        "Staff Of Wisdom": 0.717,
-    },
-}
+weapon_pool = MELEE_WEAPONS if melee_bad == "Melee" else RANGED_WEAPONS
+age_options = list(weapon_pool.keys())
 
 selected_age = st.segmented_control(
     "Age:",
-    [   "Primitive",
-        "Medieval",
-        "Early-Modern",
-        "Modern",
-        "Space",
-        "Interstellar",
-        "Multiverse",
-        "Quantum",
-        "Underworld",
-        "Divine",
-    ],
+    age_options,
     required=True,
-    default="Primitive",
+    default="Primitive" if "Primitive" in age_options else age_options[0],
     selection_mode="single",
-    width="stretch" 
-    )
+    width="stretch",
+)
 
-if melee_bad == "Melee":
-    items=[f"{w}" for w, t in MELEE_WEAPONS[selected_age].items()]
+items = list(weapon_pool[selected_age].keys())
 
-else:
-    items=[f"{w}" for w, t in RANGED_WEAPONS[selected_age].items()]
  
 # choose item 
 selected_item = st.segmented_control(
@@ -298,7 +177,7 @@ selected_item = st.segmented_control(
     selection_mode="single"
     )
 
-# get winduo
+# get windup
 if melee_bad == "Melee":
     item_windup =  MELEE_WEAPONS[selected_age].get(selected_item, 1.5)
 else:
@@ -321,84 +200,23 @@ with col2:
         width="stretch" 
     ) 
 if skin_hider == "No":
-    skin_q="None"
+    skin_q = "None"
 else:
+    skin_options = sorted(SKIN_MODIFIERS.keys())
+    default_skin = "Clown" if "Clown" in skin_options else skin_options[0]
     skin_q = st.segmented_control(
         "Skin:",
-        [
-            "Anubis",
-            "Boxer",
-            "Bunny",
-            "Cat",
-            "Chef",
-            "Clown",
-            "Cubeguy",
-            "Dark Planet Warrior",
-            "Demon",
-            "Druid",
-            "Eagle",
-            "Fishbowl",
-            "Flower",
-            "Guardian", 
-            "King",
-            "Knight",
-            "Lavaman",
-            "Leprechaun",
-            "Millionaire",
-            "Moth", 
-            "Mummy",
-            "Mushroom",
-            "Reaper",
-            "Santa", 
-            "Shadow", 
-            "Shark",
-            "Skater",
-            "Skeleton",
-            "Ski", 
-            "Snowman", 
-        ],
+        skin_options,
         required=True,
-        default="Clown",
+        default=default_skin,
         selection_mode="single",
-        #width="stretch" 
-)
+    )
+
 
 
 # Show on screen windup
 st.write(f"Item Windup for {selected_item}: **{item_windup}s**")
 
-# 1. Dictionary for all skin modifiers
-skin_modifiers = {
-    "Anubis": 0.667,
-    "Boxer": 0.917,
-    "Bunny": 0.933,
-    "Cat": 0.2,
-    "Chef": 0.767,
-    "Clown": 0.767,
-    "Cubeguy": 0.667,
-    "Dark Planet Warrior": 0.9,
-    "Demon": 0.9,
-    "Druid": 0.95,
-    "Eagle": 0.9,
-    "Fishbowl": 0.933,
-    "Flower": 1.0,
-    "King": 0.717,
-    "Knight": 0.717,
-    "Lavaman": 0.967,
-    "Leprechaun": 0.317,
-    "Millionaire": 0.667,
-    "Moth": 0.717,
-    "Mummy": 0.667,
-    "Mushroom": 0.733,
-    "Reaper": 0.567,
-    "Santa": 0.783,
-    "Shadow": 0.717,
-    "Shark": 0.9,
-    "Skater": 0.733,
-    "Skeleton": 0.783,
-    "Ski": 0.783,
-    "Snowman": 0.783
-}
 
 if skin_q != "None":
   skin_windup = skin_modifiers.get(skin_q, 1.0)
