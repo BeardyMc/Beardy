@@ -5,6 +5,71 @@
       "Bone": 0.6,
       "Branch": 0.783,
       "Club": 0.933
+    },
+    "Medieval": {
+      "Sword & Shield": 0.567,
+      "Spear & Shield": 0.65,
+      "Scythe": 0.567,
+      "War Hammer": 0.783,
+      "Katana": 0.9
+    },
+    "Early-Modern": {
+      "Executioner": 0.667,
+      "Pirate Sword": 0.767,
+      "Rapier": 0.667
+    },
+    "Modern": {
+      "Baton": 0.583,
+      "Knuckle Dusters": 0.667,
+      "Riot Shield": 0.733,
+      "Wrench": 0.783
+    },
+    "Space": {
+      "Robot Sword": 0.767,
+      "Saber": 0.783
+    },
+    "Interstellar": {
+      "Double Saber": 0.75,
+      "Isobaric Cutter": 0.717,
+      "Light & Shield": 0.75
+    },
+    "Multiverse": {
+      "Projected Cutlass": 0.7,
+      "Spearsh": 0.7,
+      "Trident": 0.7,
+      "Virtual Sword": 0.883
+    },
+    "Quantum": {
+      "Black Hammer": 1.1,
+      "Black Spear": 0.9,
+      "Black Sword & Shield": 0.567
+    },
+    "Underworld": {
+      "Soulpiercer": 0.817,
+      "Doom Mace": 0.9,
+      "Shadow Scimitar": 0.383
+    },
+    "Divine": {
+      "Angelic Pitchfork": 0.667,
+      "Dragon Dagger": 0.733,
+      "Serpent Sword": 0.733,
+      "Siren's Song": 0.317
+    },
+    "Heroic": {
+      "Ember Axe": 1.1,
+      "Ember Hammer": 1.1,
+      "Flamefang": 0.383,
+      "Phoenix Blade": 0.733
+    },
+    "Infinite": {
+      "Astral Spear": 0.9,
+      "Gravity Hammer": 1.1,
+      "Starlight Sword": 0.733
+    },
+    "Eternal": {
+      "Leafblade": 0.733,
+      "Seedburst Mace": 0.9,
+      "Thorn Sickle": 0.383
     }
   },
   "ranged": {
@@ -12,12 +77,95 @@
       "Blowgun": 0.467,
       "Rock": 0.683,
       "Slinger": 1.083
+    },
+    "Medieval": {
+      "Bow": 1.083,
+      "Tomahawk": 0.683
+    },
+    "Early-Modern": {
+      "Crossbow": 0.567,
+      "Musket": 0.667,
+      "Dual Pistols": 0.833
+    },
+    "Modern": {
+      "AK": 0.5,
+      "M4": 0.5,
+      "Sniper": 0.833,
+      "Uzi": 0.333
+    },
+    "Space": {
+      "Blaster": 0.667,
+      "Space Gun": 0.717,
+      "Space Pistol": 0.917
+    },
+    "Interstellar": {
+      "Ionic Blaster": 0.667,
+      "Plasma Rifle": 0.833,
+      "Ray Gun": 0.967
+    },
+    "Multiverse": {
+      "Virtual Bow": 1.083,
+      "Virtual Gun": 0.833
+    },
+    "Quantum": {
+      "Black Bow": 0.833,
+      "Black Gun": 1.0,
+      "Black Staff": 0.95
+    },
+    "Underworld": {
+      "Infernal Trident": 1.0,
+      "Abyssal Fork": 0.817
+    },
+    "Divine": {
+      "Staff": 0.833,
+      "Staff Of Wisdom": 0.717
+    },
+    "Heroic": {
+      "Phoenix Bow": 0.833,
+      "Torch of Rebirth": 0.833
+    },
+    "Infinite": {
+      "Comet Bow": 0.833,
+      "Orbit Scepter": 0.833
+    },
+    "Eternal": {
+      "Bloom Staff": 0.933,
+      "Sylvan Bow": 0.567
     }
   },
   "skins": {
     "Anubis": { "default": 0.667 },
-    "Druid": { "default": 0.95, "melee": 0.667 },
-    "Flower": { "default": 1.0, "melee": 0.783 },
-    "Guardian": { "default": 1.0 }
+    "Boxer": { "default": 0.917 },
+    "Bunny": { "default": 0.933 },
+    "Cat": { "default": 0.2 },
+    "Chef": { "default": 0.767 },
+    "Clown": { "default": 0.767 },
+    "Cubeguy": { "default": 0.667 },
+    "Dark Planet Warrior": { "default": 0.9 },
+    "Demon": { "default": 0.9 },
+    "Dinosaur": { "default": 0.717 },
+    "Druid": { "default": 0.95, "melee": 0.667, "ranged": 0.95 },
+    "Eagle": { "default": 0.9 },
+    "Fishbowl": { "default": 0.933 },
+    "Flower": { "default": 1.0, "melee": 0.783, "ranged": 1.0 },
+    "Frog": { "default": 0.717 },
+    "Guardian": { "default": 0.717 },
+    "King": { "default": 0.717 },
+    "Knight": { "default": 0.717 },
+    "Lavaman": { "default": 0.967 },
+    "Leprechaun": { "default": 0.317 },
+    "Millionaire": { "default": 0.667 },
+    "Moth": { "default": 0.717 },
+    "Mummy": { "default": 0.667 },
+    "Mushroom": { "default": 0.733 },
+    "Reaper": { "default": 0.567 },
+    "Santa": { "default": 0.783 },
+    "Shadow": { "default": 0.5 },
+    "Shark": { "default": 0.9 },
+    "Skater": { "default": 0.733 },
+    "Skeleton": { "default": 0.783 },
+    "Ski": { "default": 0.767 },
+    "Snowman": { "default": 0.783 },
+    "Zeus": { "default": 0.683 }
   }
 }
