@@ -1,0 +1,23 @@
+{
+  "melee": {
+    "Primitive": {
+      "Axe": 0.767,
+      "Bone": 0.6,
+      "Branch": 0.783,
+      "Club": 0.933
+    }
+  },
+  "ranged": {
+    "Primitive": {
+      "Blowgun": 0.467,
+      "Rock": 0.683,
+      "Slinger": 1.083
+    }
+  },
+  "skins": {
+    "Anubis": { "default": 0.667 },
+    "Druid": { "default": 0.95, "melee": 0.667 },
+    "Flower": { "default": 1.0, "melee": 0.783 },
+    "Guardian": { "default": 1.0 }
+  }
+}
