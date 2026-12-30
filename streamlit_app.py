@@ -219,12 +219,14 @@ st.write(f"Item Windup for {selected_item}: **{item_windup}s**")
 
 
 if skin_q != "None":
-  skin_windup = skin_modifiers.get(skin_q, 1.0)
-  if skin_q == "Druid" and melee_bad=="Melee":
-      skin_windup=0.667
-  elif skin_q == "Flower" and melee_bad=="Melee":
-      skin_windup=0.783
-  st.write(f"Windup for **{skin_q}** skin: {skin_windup}")
+    skin_entry = SKIN_MODIFIERS.get(skin_q, {})
+    if isinstance(skin_entry, dict):
+        mode_key = "melee" if melee_bad == "Melee" else "ranged"
+        skin_windup = skin_entry.get(mode_key, skin_entry.get("default", 1.0))
+    else:
+        skin_windup = float(skin_entry)
+    st.write(f"Windup for **{skin_q}** skin: {skin_windup}")
+
 
 N_ls = st.slider(
     label="Select desired amount of lifesteal slots:", 
