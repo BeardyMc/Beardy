@@ -4,11 +4,13 @@ import numpy as np
 import pandas as pd
 import time
 import requests
+import json
+from pathlib import Path
 
 
 st.title("Beardy's Forge Master DPS Optimiser")
 
-# 1. Map your secrets into a secure password dictionary dynamically
+# 1. Map secrets into password dictionary from streamlit secrets file. 
 VALID_PASSWORDS = {
     st.secrets["password1"]: "User Group 1",
     st.secrets["password2"]: "User Group 2",
@@ -98,6 +100,29 @@ def check_password():
 # 3. Halt the app right here if the user hasn't logged in yet
 if not check_password():
   st.stop()
+
+
+
+# 4. Pull timings from github file
+TIMINGS_PATH = Path(__file__).with_name("data") / "timings.json"
+
+@st.cache_data
+def load_timings(path: str = str(TIMINGS_PATH), mtime: float = 0.0) -> dict:
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+def get_timings() -> dict:
+    try:
+        mtime = TIMINGS_PATH.stat().st_mtime
+        return load_timings(str(TIMINGS_PATH), mtime)
+    except OSError as exc:
+        st.error(f"Could not load timings JSON ({TIMINGS_PATH}): {exc}")
+        st.stop()
+
+timings_data = get_timings()
+MELEE_WEAPONS = timings_data["melee"]
+RANGED_WEAPONS = timings_data["ranged"]
+SKIN_MODIFIERS = timings_data["skins"]
 
 
 
