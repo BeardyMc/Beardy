@@ -284,7 +284,7 @@ st.caption(f"**{fairy_choice}:** {FAIRY_FULL_DESC[fairy_choice]}")
 
 
 if fairy_choice=="Tira":
-  n_ls = st.slider(
+  N_ls = st.slider(
     label="Select desired amount of lifesteal slots:", 
     min_value=0,
     max_value=12,
@@ -292,7 +292,7 @@ if fairy_choice=="Tira":
     step=1
   )
 elif fairy_choice=="Mira":
-  n_ls = st.slider(
+  N_ls = st.slider(
     label="Select desired number of health slots:", 
     min_value=0,
     max_value=12,
@@ -300,7 +300,7 @@ elif fairy_choice=="Mira":
     step=1
   )
 else:
-  n_ls=0
+  N_ls=0
 
 
 # Create columns: push space to the left, keep button on the right, taking up 2/5 of row.
@@ -801,12 +801,12 @@ if clicked:
             wearing = [] 
 
     
-        if fairy_choice == "5th hit boost":
-            SubN, SubV = best_substats_5th(final_breakpoints, N_ls, c_shield_q, melee_bad)
-        elif fairy_choice == "Damage":
-            SubN, SubV = best_substats_dmg(final_breakpoints, N_ls, c_shield_q, melee_bad)
-        else:
-            SubN, SubV = best_substats(final_breakpoints, N_ls, c_shield_q, melee_bad)
+        if fairy_choice == "Mira":
+            SubN, SubV = best_substats_Mira(final_breakpoints, N_ls, melee_bad)
+        elif fairy_choice == "Tira":
+            SubN, SubV = best_substats_Tira(final_breakpoints, N_ls, melee_bad)
+        elif fairy_choice == "Lora":
+            SubN, SubV = best_substats_Lora(final_breakpoints, N_ls, melee_bad)
 
     st.session_state.final_breakpoints = final_breakpoints
     st.session_state.wearing = wearing
