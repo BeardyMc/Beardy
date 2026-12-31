@@ -7,11 +7,18 @@ import requests
 import json
 from pathlib import Path
 
-FAIRY_SEASON_SUBTEXT = {
-    "Mira": "Lifesteal : Health",
-    "Tira": "Ranged Dmg : Speed",
-    "Lora": "Double Chance : Lifesteal",
+FAIRY_FULL_DESC = {
+    "Mira": "5% Health gives 6.86% Lifesteal ",
+    "Tira": "10% Speed gives 4.45% Ranged Damage",
+    "Lora": "10% Lifesteal gives 10% Double Chance",
 }
+
+FAIRY_SEASON_SUBTEXT = {
+    "Mira": "HP→LS",
+    "Tira": "Spd→RDmg",
+    "Lora": "LS→DC",
+}
+
 
 st.title("Beardy's Forge Master DPS Optimiser")
 
@@ -103,8 +110,8 @@ def check_password():
 
 
 # 3. Halt the app right here if the user hasn't logged in yet
-if not check_password():
-  st.stop()
+#if not check_password():
+#  st.stop()
 
 
 
@@ -274,6 +281,7 @@ fairy_choice = st.segmented_control(
     key="fairy_choice_ctrl", 
 )
 
+st.caption(f"**{fairy_choice}:** {FAIRY_FULL_DESC[fairy_choice]}")
 
 
 c_shield_q=0
