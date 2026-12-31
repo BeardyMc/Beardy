@@ -271,6 +271,7 @@ fairy_choice = st.segmented_control(
     default="Lora",
     selection_mode="single",
     width="stretch",
+    key="fairy_choice_ctrl", 
 )
 
 
