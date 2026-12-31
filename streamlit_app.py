@@ -7,6 +7,11 @@ import requests
 import json
 from pathlib import Path
 
+FAIRY_SEASON_SUBTEXT = {
+    "Mira": "Lifesteal for Health",
+    "Tira": "Ranged Damage for Speed",
+    "Lora": "Double Chance for Lifesteal",
+}
 
 st.title("Beardy's Forge Master DPS Optimiser")
 
@@ -242,14 +247,16 @@ with col1:
     st.markdown("**Fairy Choice:**")
 with col2:
     fairy_choice = st.segmented_control(
-        "Fairy Choice Label", # Hidden label
-        ["Damage", "5th hit boost", "Shield"], 
-        label_visibility="collapsed", #Hides label
+        "Fairy Choice Label",
+        list(FAIRY_SEASON_SUBTEXT.keys()),
+        format_func=lambda f: f"{f}\n({FAIRY_SEASON_SUBTEXT[f]})",
+        label_visibility="collapsed",
         required=True,
-        default="5th hit boost", 
-        selection_mode="single", 
-        width="stretch"   
+        default="Lora",
+        selection_mode="single",
+        width="stretch",
     )
+
 
 if fairy_choice == "Shield" and melee_bad == "Ranged":
     target_options=["Overall", "vs Shield"] 
