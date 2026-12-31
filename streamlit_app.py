@@ -8,9 +8,9 @@ import json
 from pathlib import Path
 
 FAIRY_SEASON_SUBTEXT = {
-    "Mira": "Lifesteal for Health",
-    "Tira": "Ranged Damage for Speed",
-    "Lora": "Double Chance for Lifesteal",
+    "Mira": "Lifesteal : Health",
+    "Tira": "Ranged Dmg : Speed",
+    "Lora": "Double Chance : Lifesteal",
 }
 
 st.title("Beardy's Forge Master DPS Optimiser")
