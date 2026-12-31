@@ -244,6 +244,24 @@ N_ls = st.slider(
 
 st.markdown("**Fairy Choice:**")
 
+st.markdown(
+    """
+    <style>
+    [class*="st-key-fairy_choice_ctrl"] [data-testid="stButtonGroup"] button,
+    [class*="st-key-fairy_choice_ctrl"] [role="radiogroup"] label {
+        min-height: 4.2rem !important;
+        height: auto !important;
+        padding-top: 0.65rem !important;
+        padding-bottom: 0.65rem !important;
+        line-height: 1.25 !important;
+        white-space: normal !important;
+        text-align: center !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 fairy_choice = st.segmented_control(
     "Fairy Choice Label",
     list(FAIRY_SEASON_SUBTEXT.keys()),
