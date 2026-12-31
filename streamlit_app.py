@@ -269,6 +269,14 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+fairy_options = [
+    f for f in FAIRY_SEASON_SUBTEXT
+    if not (melee_bad == "Melee" and f == "Tira")
+]
+
+if melee_bad == "Melee" and st.session_state.get("fairy_choice_ctrl") == "Tira":
+    st.session_state["fairy_choice_ctrl"] = "Lora"
+
 fairy_choice = st.segmented_control(
     "Fairy Choice Label",
     list(FAIRY_SEASON_SUBTEXT.keys()),
