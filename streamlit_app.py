@@ -241,40 +241,24 @@ N_ls = st.slider(
     step=1
 )
 
-# Columns force the segmented control to take up only 1 line
-col1, col2 = st.columns([1, 3], wrap=False)
-with col1:
-    st.markdown("**Fairy Choice:**")
-with col2:
-    fairy_choice = st.segmented_control(
-        "Fairy Choice Label",
-        list(FAIRY_SEASON_SUBTEXT.keys()),
-        format_func=lambda f: f"{f}\n({FAIRY_SEASON_SUBTEXT[f]})",
-        label_visibility="collapsed",
-        required=True,
-        default="Lora",
-        selection_mode="single",
-        width="stretch",
-    )
 
+st.markdown("**Fairy Choice:**")
 
-if fairy_choice == "Shield" and melee_bad == "Ranged":
-    target_options=["Overall", "vs Shield"] 
-else:
-    target_options=["Overall", "vs Shield", "Mixed"] 
-fairy_shield = st.segmented_control(
-    "Do you want to aim for best DPS overall, or vs critical hit defence fairy?", 
-    target_options,
+fairy_choice = st.segmented_control(
+    "Fairy Choice Label",
+    list(FAIRY_SEASON_SUBTEXT.keys()),
+    format_func=lambda f: f"{f}\n\n({FAIRY_SEASON_SUBTEXT[f]})",
+    label_visibility="collapsed",
     required=True,
-    default="Overall",
-    selection_mode="single"
-) 
-if fairy_shield == "Overall":
-    c_shield_q=0
-elif fairy_shield == "vs Shield":
-    c_shield_q=1
-else:
-    c_shield_q=2
+    default="Lora",
+    selection_mode="single",
+    width="stretch",
+)
+
+
+
+c_shield_q=0
+
 
 
 # Create 3 columns: push space to the left, keep button on the right
