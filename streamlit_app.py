@@ -279,7 +279,7 @@ if melee_bad == "Melee" and st.session_state.get("fairy_choice_ctrl") == "Tira":
 
 fairy_choice = st.segmented_control(
     "Fairy Choice Label",
-    list(FAIRY_SEASON_SUBTEXT.keys()),
+    fairy_options,
     format_func=lambda f: f"{f}\n\n{FAIRY_SEASON_SUBTEXT[f]}",
     label_visibility="collapsed",
     required=True,
