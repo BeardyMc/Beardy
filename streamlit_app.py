@@ -265,7 +265,7 @@ st.markdown(
 fairy_choice = st.segmented_control(
     "Fairy Choice Label",
     list(FAIRY_SEASON_SUBTEXT.keys()),
-    format_func=lambda f: f"{f}\n\n({FAIRY_SEASON_SUBTEXT[f]})",
+    format_func=lambda f: f"{f}\n\n{FAIRY_SEASON_SUBTEXT[f]}",
     label_visibility="collapsed",
     required=True,
     default="Lora",
