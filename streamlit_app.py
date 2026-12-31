@@ -19,6 +19,292 @@ FAIRY_SEASON_SUBTEXT = {
     "Lora": "LS→DC",
 }
 
+def best_substats_5th(timings, N_ls, c_shield, melee_q):
+    timings=np.array(timings)
+    # function for finding optimal substat builds
+    cd_max = 0.8
+    cc_max = 0.12
+    dc_max = 0.2
+    dmg_max = 0.15
+    if melee_q == "Ranged":
+        rdmg_max = 0.15
+        cs_max=5.26
+    else:
+        rdmg_max = 0.5
+        cs_max=10.19
+    spd_max = 0.4
+
+    # CC = 0.8 #setting manually due to Mira, update at each new fairy launch
+    
+    # initialise
+    Record=[[0,0,0,0,0,0,0,0,0]]
+    Record_stats=[]
+    
+    for i in range(70,101):
+        perf=i/100
+        bestest=[0,0,0,0,0,24,0,0]
+        
+        for N_cc in range(13):
+            CC = min(1, N_cc * cc_max * perf)
+        
+            for N_cd in range(13):
+                cd = N_cd * cd_max * perf
+        
+                for N_dmg in range(13):  # 0 to 6 inclusive
+                    dmg = N_dmg * dmg_max * perf
+                    if melee_q == "Ranged":
+                        rdmg_lim = N_dmg
+                    else:
+                        rdmg_lim = 12
+                    for N_rdmg in range(rdmg_lim + 1):  # 0 up to N_dmg inclusive
+                        rdmg = N_rdmg * rdmg_max * perf
+                
+                        for N_dc in range(8):  # 0 to 6 inclusive
+                            dc = min(1, dc_max * N_dc * perf)
+                    
+                            for N_spd in range(1, 13):
+                                if (N_cc+N_spd+N_dc+N_rdmg+N_dmg+N_cd) == (24-N_ls):
+                                    spd = N_spd * spd_max * perf * 100
+                                    
+                                    B = timings[:,0]<spd
+                                    C = timings[B]
+                                    time1 = C[-1, 1:3]
+                                    
+                                    APS = (1 - dc) / time1[0] + dc * 2 / time1[1] 
+                                    Crit_multi1 = CC * (1.2 + cd) + 1 - CC
+                                    Crit_multi2 = CC * (1.2 + cd) * 0.3 + 1 - CC
+                                    DPS1 = (dmg + 1) * (rdmg + 1) * Crit_multi1 * APS * 1.44
+                                    DPS2 = (dmg + 1) * (rdmg + 1) * Crit_multi2 * APS * 1.44
+
+    
+                                    best_new = [N_cc, N_cd, N_dmg, N_rdmg, N_dc, N_spd, DPS1, DPS2]
+    
+                                    if c_shield==0:
+                                        DPS=DPS1
+                                        val_check = 6
+                                    elif c_shield==1:
+                                        DPS=DPS2
+                                        val_check = 7
+                                    else:
+                                        if DPS2<cs_max:
+                                            DPS=0
+                                            DPS1=0
+                                        else:
+                                            DPS=DPS1
+                                        val_check=6
+
+                                    if DPS > bestest[val_check]:
+                                        bestest = best_new
+                                        best_val = [perf, CC*100, cd*100, dmg*100, rdmg*100, dc*100, spd, DPS1, DPS2]
+    
+                                    elif DPS == bestest[val_check]:
+                                        if max(best_new[0:6]) < max(bestest[0:6]):
+                                            bestest = best_new
+                                            best_val = [perf, CC*100, cd*100, dmg*100, rdmg*100, dc*100, spd, DPS1, DPS2]
+        
+        last_row_check = Record[-1][1:6]
+        if np.any(last_row_check != bestest[0:5]) and best_val[7]>0:
+            new_row = [perf] + bestest
+            Record.append(new_row)
+            Record_stats.append(best_val) 
+     
+    Record = np.array(Record)
+    Record = Record[1:] 
+    Record_stats = np.array(Record_stats)
+
+    return Record, Record_stats
+                       
+
+def best_substats_dmg(timings, N_ls, c_shield, melee_q):
+    timings=np.array(timings)
+    # function for finding optimal substat builds
+    cd_max = 0.8
+    cc_max = 0.12
+    dc_max = 0.2
+    dmg_max = 0.15
+    if melee_q == "Ranged":
+        rdmg_max = 0.15
+        cs_max=5.26
+    else:
+        rdmg_max = 0.5
+        cs_max=10.19
+    spd_max = 0.4
+    spd_max = 0.4
+
+    # CC = 0.8 #setting manually due to Mira, update at each new fairy launch
+    
+    # initialise
+    Record=[[0,0,0,0,0,0,0,0,0]]
+    Record_stats=[] 
+    
+    for i in range(70,101):
+        perf=i/100
+        bestest=[0,0,0,0,0,24,0,0]
+        
+        for N_cc in range(13):
+            CC = min(1, N_cc * cc_max * perf)
+        
+            for N_cd in range(13):
+                cd = N_cd * cd_max * perf
+        
+                for N_dmg in range(13):  # 0 to 12 inclusive
+                    N_health=N_dmg
+                    health_r = N_health * perf * 0.15
+                    dmg = math.floor(health_r/0.1) * 0.15
+                    if melee_q == "ranged":
+                        rdmg_lim = N_dmg
+                    else:
+                        rdmg_lim = 12
+                    for N_rdmg in range(rdmg_lim + 1):  # 0 up to N_dmg inclusive
+                        rdmg = N_rdmg * rdmg_max * perf
+                
+                        for N_dc in range(8):  # 0 to 6 inclusive
+                            dc = min(1, dc_max * N_dc * perf)
+                    
+                            for N_spd in range(1, 13):
+                                if (N_cc+N_spd+N_dc+N_rdmg+N_health+N_cd) == (24-N_ls):
+                                    spd = N_spd * spd_max * perf * 100
+                                    
+                                    B = timings[:,0]<spd
+                                    C = timings[B]
+                                    time1 = C[-1, 1:3]
+                                    
+                                    APS = (1 - dc) / time1[0] + dc * 2 / time1[1]
+                                    Crit_multi1 = CC * (1.2 + cd) + 1 - CC
+                                    Crit_multi2 = CC * (1.2 + cd) * 0.3 + 1 - CC
+                                    DPS1 = (dmg + 1) * (rdmg + 1) * Crit_multi1 * APS
+                                    DPS2 = (dmg + 1) * (rdmg + 1) * Crit_multi2 * APS
+                                    
+
+    
+                                    best_new = [N_cc, N_cd, N_dmg, N_rdmg, N_dc, N_spd, DPS1, DPS2]
+    
+                                    if c_shield==0:
+                                        DPS=DPS1
+                                        val_check = 6
+                                    elif c_shield==1:
+                                        DPS=DPS2
+                                        val_check = 7
+                                    else:
+                                        if DPS2<cs_max:
+                                            DPS=0
+                                            DPS1=0
+                                        else:
+                                            DPS=DPS1
+                                        val_check=6
+                                    if DPS > bestest[val_check]:
+                                        bestest = best_new
+                                        best_val = [perf, CC*100, cd*100, health_r*100, rdmg*100, dc*100, spd, DPS1, DPS2]
+    
+                                    elif DPS == bestest[val_check]:
+                                        if max(best_new[0:6]) < max(bestest[0:6]):
+                                            bestest = best_new
+                                            best_val = [perf, CC*100, cd*100, health_r*100, rdmg*100, dc*100, spd, DPS1, DPS2]
+        
+        last_row_check = Record[-1][1:6]
+        if np.any(last_row_check != bestest[0:5]) and best_val[7]>0:
+            new_row = [perf] + bestest
+            Record.append(new_row)
+            Record_stats.append(best_val)
+     
+    Record = np.array(Record)
+    Record = Record[1:]
+    Record_stats = np.array(Record_stats) 
+
+    return Record, Record_stats
+
+
+def best_substats(timings, N_ls, c_shield, melee_q):
+    timings=np.array(timings)
+    # function for finding optimal substat builds
+    cd_max = 0.8
+    cc_max = 0.12
+    dc_max = 0.2
+    dmg_max = 0.15
+    if melee_q == "Ranged":
+        rdmg_max = 0.15
+        cs_max=5.26
+    else:
+        rdmg_max = 0.5
+        cs_max=10.19
+    spd_max = 0.4
+
+    
+    # initialise
+    Record=[[0,0,0,0,0,0,0,0,0]]
+    Record_stats=[] 
+    
+    for i in range(70,101):
+        perf=i/100
+        bestest=[0,0,0,0,0,24,0,0]
+        
+        for N_cc in range(13):
+            CC = min(1, N_cc * cc_max * perf)
+        
+            for N_cd in range(13):
+                cd = N_cd * cd_max * perf
+        
+                for N_dmg in range(13):  # 0 to 6 inclusive
+                    dmg = N_dmg * dmg_max * perf
+                    if melee_q == "Ranged":
+                        rdmg_lim = N_dmg
+                    else:
+                        rdmg_lim = 12
+                    for N_rdmg in range(rdmg_lim + 1):  # 0 up to N_dmg inclusive
+                        rdmg = N_rdmg * rdmg_max * perf
+                
+                        for N_dc in range(8):  # 0 to 6 inclusive
+                            dc = min(1, dc_max * N_dc * perf)
+                    
+                            for N_spd in range(1, 13):
+                                if (N_cc+N_spd+N_dc+N_rdmg+N_dmg+N_cd) == (24-N_ls-4):
+                                    spd = N_spd * spd_max * perf * 100
+                                    
+                                    B = timings[:,0]<spd
+                                    C = timings[B]
+                                    time1 = C[-1, 1:3]
+                                    
+                                    APS = (1 - dc) / time1[0] + dc * 2 / time1[1]
+                                    Crit_multi1 = CC * (1.2 + cd) + 1 - CC
+                                    Crit_multi2 = CC * (1.2 + cd) * 0.3 + 1 - CC
+                                    DPS1 = (dmg + 1) * (rdmg + 1) * Crit_multi1 * APS
+                                    DPS2 = (dmg + 1) * (rdmg + 1) * Crit_multi2 * APS
+    
+                                    best_new = [N_cc, N_cd, N_dmg, N_rdmg, N_dc, N_spd, DPS1, DPS2]
+                                    if c_shield==0:
+                                        DPS=DPS1
+                                        val_check = 6
+                                    elif c_shield==1:
+                                        DPS=DPS2
+                                        val_check = 7
+                                    else:
+                                        if DPS2<cs_max:
+                                            DPS=0
+                                            DPS1=0
+                                        else:
+                                            DPS=DPS1
+                                        val_check=6
+    
+                                    if DPS > bestest[val_check]:
+                                        bestest = best_new
+                                        best_val = [perf, CC*100, cd*100, dmg*100, rdmg*100, dc*100, spd, DPS1, DPS2]
+    
+                                    elif DPS == bestest[val_check]:
+                                        if max(best_new[0:6]) < max(bestest[0:6]):
+                                            bestest = best_new
+                                            best_val = [perf, CC*100, cd*100, dmg*100, rdmg*100, dc*100, spd, DPS1, DPS2]
+        
+        last_row_check = Record[-1][1:6]
+        if np.any(last_row_check != bestest[0:5]) and best_val[7]>0:
+            new_row = [perf] + bestest
+            Record.append(new_row)
+            Record_stats.append(best_val)
+     
+    Record = np.array(Record)
+    Record = Record[1:]
+    Record_stats = np.array(Record_stats)
+
+    return Record, Record_stats
 
 st.title("Beardy's Forge Master DPS Optimiser")
 
@@ -402,298 +688,6 @@ def combine_breakpoints(IB,SB):
         
     return CB, choice
             
-                
-
-def best_substats_5th(timings, N_ls, c_shield, melee_q):
-    timings=np.array(timings)
-    # function for finding optimal substat builds
-    cd_max = 0.8
-    cc_max = 0.12
-    dc_max = 0.2
-    dmg_max = 0.15
-    if melee_q == "Ranged":
-        rdmg_max = 0.15
-        cs_max=5.26
-    else:
-        rdmg_max = 0.5
-        cs_max=10.19
-    spd_max = 0.4
-
-    # CC = 0.8 #setting manually due to Mira, update at each new fairy launch
-    
-    # initialise
-    Record=[[0,0,0,0,0,0,0,0,0]]
-    Record_stats=[]
-    
-    for i in range(70,101):
-        perf=i/100
-        bestest=[0,0,0,0,0,24,0,0]
-        
-        for N_cc in range(13):
-            CC = min(1, N_cc * cc_max * perf)
-        
-            for N_cd in range(13):
-                cd = N_cd * cd_max * perf
-        
-                for N_dmg in range(13):  # 0 to 6 inclusive
-                    dmg = N_dmg * dmg_max * perf
-                    if melee_q == "Ranged":
-                        rdmg_lim = N_dmg
-                    else:
-                        rdmg_lim = 12
-                    for N_rdmg in range(rdmg_lim + 1):  # 0 up to N_dmg inclusive
-                        rdmg = N_rdmg * rdmg_max * perf
-                
-                        for N_dc in range(8):  # 0 to 6 inclusive
-                            dc = min(1, dc_max * N_dc * perf)
-                    
-                            for N_spd in range(1, 13):
-                                if (N_cc+N_spd+N_dc+N_rdmg+N_dmg+N_cd) == (24-N_ls):
-                                    spd = N_spd * spd_max * perf * 100
-                                    
-                                    B = timings[:,0]<spd
-                                    C = timings[B]
-                                    time1 = C[-1, 1:3]
-                                    
-                                    APS = (1 - dc) / time1[0] + dc * 2 / time1[1] 
-                                    Crit_multi1 = CC * (1.2 + cd) + 1 - CC
-                                    Crit_multi2 = CC * (1.2 + cd) * 0.3 + 1 - CC
-                                    DPS1 = (dmg + 1) * (rdmg + 1) * Crit_multi1 * APS * 1.44
-                                    DPS2 = (dmg + 1) * (rdmg + 1) * Crit_multi2 * APS * 1.44
-
-    
-                                    best_new = [N_cc, N_cd, N_dmg, N_rdmg, N_dc, N_spd, DPS1, DPS2]
-    
-                                    if c_shield==0:
-                                        DPS=DPS1
-                                        val_check = 6
-                                    elif c_shield==1:
-                                        DPS=DPS2
-                                        val_check = 7
-                                    else:
-                                        if DPS2<cs_max:
-                                            DPS=0
-                                            DPS1=0
-                                        else:
-                                            DPS=DPS1
-                                        val_check=6
-
-                                    if DPS > bestest[val_check]:
-                                        bestest = best_new
-                                        best_val = [perf, CC*100, cd*100, dmg*100, rdmg*100, dc*100, spd, DPS1, DPS2]
-    
-                                    elif DPS == bestest[val_check]:
-                                        if max(best_new[0:6]) < max(bestest[0:6]):
-                                            bestest = best_new
-                                            best_val = [perf, CC*100, cd*100, dmg*100, rdmg*100, dc*100, spd, DPS1, DPS2]
-        
-        last_row_check = Record[-1][1:6]
-        if np.any(last_row_check != bestest[0:5]) and best_val[7]>0:
-            new_row = [perf] + bestest
-            Record.append(new_row)
-            Record_stats.append(best_val) 
-     
-    Record = np.array(Record)
-    Record = Record[1:] 
-    Record_stats = np.array(Record_stats)
-
-    return Record, Record_stats
-                       
-
-def best_substats_dmg(timings, N_ls, c_shield, melee_q):
-    timings=np.array(timings)
-    # function for finding optimal substat builds
-    cd_max = 0.8
-    cc_max = 0.12
-    dc_max = 0.2
-    dmg_max = 0.15
-    if melee_q == "Ranged":
-        rdmg_max = 0.15
-        cs_max=5.26
-    else:
-        rdmg_max = 0.5
-        cs_max=10.19
-    spd_max = 0.4
-    spd_max = 0.4
-
-    # CC = 0.8 #setting manually due to Mira, update at each new fairy launch
-    
-    # initialise
-    Record=[[0,0,0,0,0,0,0,0,0]]
-    Record_stats=[] 
-    
-    for i in range(70,101):
-        perf=i/100
-        bestest=[0,0,0,0,0,24,0,0]
-        
-        for N_cc in range(13):
-            CC = min(1, N_cc * cc_max * perf)
-        
-            for N_cd in range(13):
-                cd = N_cd * cd_max * perf
-        
-                for N_dmg in range(13):  # 0 to 12 inclusive
-                    N_health=N_dmg
-                    health_r = N_health * perf * 0.15
-                    dmg = math.floor(health_r/0.1) * 0.15
-                    if melee_q == "ranged":
-                        rdmg_lim = N_dmg
-                    else:
-                        rdmg_lim = 12
-                    for N_rdmg in range(rdmg_lim + 1):  # 0 up to N_dmg inclusive
-                        rdmg = N_rdmg * rdmg_max * perf
-                
-                        for N_dc in range(8):  # 0 to 6 inclusive
-                            dc = min(1, dc_max * N_dc * perf)
-                    
-                            for N_spd in range(1, 13):
-                                if (N_cc+N_spd+N_dc+N_rdmg+N_health+N_cd) == (24-N_ls):
-                                    spd = N_spd * spd_max * perf * 100
-                                    
-                                    B = timings[:,0]<spd
-                                    C = timings[B]
-                                    time1 = C[-1, 1:3]
-                                    
-                                    APS = (1 - dc) / time1[0] + dc * 2 / time1[1]
-                                    Crit_multi1 = CC * (1.2 + cd) + 1 - CC
-                                    Crit_multi2 = CC * (1.2 + cd) * 0.3 + 1 - CC
-                                    DPS1 = (dmg + 1) * (rdmg + 1) * Crit_multi1 * APS
-                                    DPS2 = (dmg + 1) * (rdmg + 1) * Crit_multi2 * APS
-                                    
-
-    
-                                    best_new = [N_cc, N_cd, N_dmg, N_rdmg, N_dc, N_spd, DPS1, DPS2]
-    
-                                    if c_shield==0:
-                                        DPS=DPS1
-                                        val_check = 6
-                                    elif c_shield==1:
-                                        DPS=DPS2
-                                        val_check = 7
-                                    else:
-                                        if DPS2<cs_max:
-                                            DPS=0
-                                            DPS1=0
-                                        else:
-                                            DPS=DPS1
-                                        val_check=6
-                                    if DPS > bestest[val_check]:
-                                        bestest = best_new
-                                        best_val = [perf, CC*100, cd*100, health_r*100, rdmg*100, dc*100, spd, DPS1, DPS2]
-    
-                                    elif DPS == bestest[val_check]:
-                                        if max(best_new[0:6]) < max(bestest[0:6]):
-                                            bestest = best_new
-                                            best_val = [perf, CC*100, cd*100, health_r*100, rdmg*100, dc*100, spd, DPS1, DPS2]
-        
-        last_row_check = Record[-1][1:6]
-        if np.any(last_row_check != bestest[0:5]) and best_val[7]>0:
-            new_row = [perf] + bestest
-            Record.append(new_row)
-            Record_stats.append(best_val)
-     
-    Record = np.array(Record)
-    Record = Record[1:]
-    Record_stats = np.array(Record_stats) 
-
-    return Record, Record_stats
-
-
-def best_substats(timings, N_ls, c_shield, melee_q):
-    timings=np.array(timings)
-    # function for finding optimal substat builds
-    cd_max = 0.8
-    cc_max = 0.12
-    dc_max = 0.2
-    dmg_max = 0.15
-    if melee_q == "Ranged":
-        rdmg_max = 0.15
-        cs_max=5.26
-    else:
-        rdmg_max = 0.5
-        cs_max=10.19
-    spd_max = 0.4
-
-    
-    # initialise
-    Record=[[0,0,0,0,0,0,0,0,0]]
-    Record_stats=[] 
-    
-    for i in range(70,101):
-        perf=i/100
-        bestest=[0,0,0,0,0,24,0,0]
-        
-        for N_cc in range(13):
-            CC = min(1, N_cc * cc_max * perf)
-        
-            for N_cd in range(13):
-                cd = N_cd * cd_max * perf
-        
-                for N_dmg in range(13):  # 0 to 6 inclusive
-                    dmg = N_dmg * dmg_max * perf
-                    if melee_q == "Ranged":
-                        rdmg_lim = N_dmg
-                    else:
-                        rdmg_lim = 12
-                    for N_rdmg in range(rdmg_lim + 1):  # 0 up to N_dmg inclusive
-                        rdmg = N_rdmg * rdmg_max * perf
-                
-                        for N_dc in range(8):  # 0 to 6 inclusive
-                            dc = min(1, dc_max * N_dc * perf)
-                    
-                            for N_spd in range(1, 13):
-                                if (N_cc+N_spd+N_dc+N_rdmg+N_dmg+N_cd) == (24-N_ls-4):
-                                    spd = N_spd * spd_max * perf * 100
-                                    
-                                    B = timings[:,0]<spd
-                                    C = timings[B]
-                                    time1 = C[-1, 1:3]
-                                    
-                                    APS = (1 - dc) / time1[0] + dc * 2 / time1[1]
-                                    Crit_multi1 = CC * (1.2 + cd) + 1 - CC
-                                    Crit_multi2 = CC * (1.2 + cd) * 0.3 + 1 - CC
-                                    DPS1 = (dmg + 1) * (rdmg + 1) * Crit_multi1 * APS
-                                    DPS2 = (dmg + 1) * (rdmg + 1) * Crit_multi2 * APS
-    
-                                    best_new = [N_cc, N_cd, N_dmg, N_rdmg, N_dc, N_spd, DPS1, DPS2]
-                                    if c_shield==0:
-                                        DPS=DPS1
-                                        val_check = 6
-                                    elif c_shield==1:
-                                        DPS=DPS2
-                                        val_check = 7
-                                    else:
-                                        if DPS2<cs_max:
-                                            DPS=0
-                                            DPS1=0
-                                        else:
-                                            DPS=DPS1
-                                        val_check=6
-    
-                                    if DPS > bestest[val_check]:
-                                        bestest = best_new
-                                        best_val = [perf, CC*100, cd*100, dmg*100, rdmg*100, dc*100, spd, DPS1, DPS2]
-    
-                                    elif DPS == bestest[val_check]:
-                                        if max(best_new[0:6]) < max(bestest[0:6]):
-                                            bestest = best_new
-                                            best_val = [perf, CC*100, cd*100, dmg*100, rdmg*100, dc*100, spd, DPS1, DPS2]
-        
-        last_row_check = Record[-1][1:6]
-        if np.any(last_row_check != bestest[0:5]) and best_val[7]>0:
-            new_row = [perf] + bestest
-            Record.append(new_row)
-            Record_stats.append(best_val)
-     
-    Record = np.array(Record)
-    Record = Record[1:]
-    Record_stats = np.array(Record_stats)
-
-    return Record, Record_stats
-
-
-
-
 
 def get_dp_config(val):
   abs_val = abs(val)
