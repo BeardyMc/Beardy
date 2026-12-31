@@ -240,15 +240,6 @@ if skin_q != "None":
     st.write(f"Windup for **{skin_q}** skin: {skin_windup}")
 
 
-N_ls = st.slider(
-    label="Select desired amount of lifesteal slots:", 
-    min_value=0,
-    max_value=12,
-    value=3,
-    step=1
-)
-
-
 st.markdown("**Fairy Choice:**")
 
 st.markdown(
@@ -292,11 +283,27 @@ fairy_choice = st.segmented_control(
 st.caption(f"**{fairy_choice}:** {FAIRY_FULL_DESC[fairy_choice]}")
 
 
-c_shield_q=0
+if fairy_choice=="Tira":
+  n_ls = st.slider(
+    label="Select desired amount of lifesteal slots:", 
+    min_value=0,
+    max_value=12,
+    value=3,
+    step=1
+  )
+elif fairy_choice=="Mira":
+  n_ls = st.slider(
+    label="Select desired number of health slots:", 
+    min_value=0,
+    max_value=12,
+    value=4,
+    step=1
+  )
+else:
+  n_ls=0
 
 
-
-# Create 3 columns: push space to the left, keep button on the right
+# Create columns: push space to the left, keep button on the right, taking up 2/5 of row.
 col1, col2 = st.columns([3, 2], wrap=False)
 
 with col2:
