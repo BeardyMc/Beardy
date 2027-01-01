@@ -829,7 +829,7 @@ if st.session_state.clicked:
     # Combine them into a "Raw / Scaled" string format
     # (Using int() on raw values since tiers are whole numbers, and .1f for scaled)
         combined_df[col_name] = [
-            " " if int(r) == 0 else f"{int(r)} ({s:.1f}%)" 
+            " " if int(s) == 0 else f"{int(r)} ({s:.1f}%)" 
             for r, s in zip(raw_vals, scaled_vals)
         ]
     
