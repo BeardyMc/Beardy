@@ -778,8 +778,7 @@ if st.session_state.clicked:
             "double_stat": float(SubV[row_idx, 5]),
             "attack_speed": float(SubV[row_idx, 6]),
         }
-        optimal_dps_1 = float(SubV[row_idx, 7])
-        optimal_dps_2 = float(SubV[row_idx, 8])
+        optimal_dps = float(SubV[row_idx, 7])
     else:
         # Fallback: Find the highest available perfection tier that is <= 0.84
         valid_indices = np.where(perfection_col <= target_perfection)[0]
@@ -795,12 +794,17 @@ if st.session_state.clicked:
             "double_stat": float(SubN[row_idx, 5] * target_perfection * 20),
             "attack_speed": float(SubN[row_idx, 6] * target_perfection * 40),
         }
-        optimal_dps_1 = float(SubV[row_idx, 7])
-        optimal_dps_2 = float(SubV[row_idx, 8])
+        if fairy_choice=="Lora":
+            ideal_build["double_stat"] = math.floor(ideal_build["double_stat"]/10)*10
+        optimal_dps = float(SubV[row_idx, 7])
         ### fucking fix this section 
-    ideal_build["Lifesteal"] = N_ls *  target_perfection * 20
-    if fairy_choice == "Damage":
-        ideal_build["damage"] = math.floor(ideal_build["damage"] / 10) *15
+    if fairy_choice == "Tira":
+      ideal_build["Lifesteal"] = N_ls *  target_perfection * 20
+    elif fairy_choice == "Mira":
+      ideal_build["Lifesteal"] = math.floor(N_ls *  target_perfection * 15/5) * 6.86
+    elif fairy_choice == "Lora":
+      ideal_build["Lifesteal"] = float(SubN[row_idx, 5] * target_perfection * 20)
+
 
     for key, default_val in ideal_build.items():
         if key not in st.session_state:
@@ -812,10 +816,7 @@ if st.session_state.clicked:
     if skin_q != "None":
         df["Applied Skin"] = wearing 
 
-    if fairy_choice == "Damage":
-        col_names = ['% Perf', 'Crit %', 'Crit Dmg', 'Health', melee_bad, 'Double', 'Speed'] 
-    else:
-        col_names = ['% Perf', 'Crit %', 'Crit Dmg', 'Damage', melee_bad, 'Double', 'Speed']
+    col_names = ['% Perf', 'Crit %', 'Crit Dmg', 'Damage', melee_bad, 'Double', 'Speed']
 
     combined_df = pd.DataFrame()
     combined_df['% Perf'] = SubN[:, 0]
@@ -844,7 +845,7 @@ if st.session_state.clicked:
 
     st.write("Below we look at the PvP capabilities of these builds. \n\nNote: standard health is 8x damage, with a 5x multiplier in PvP. Pet typing and equipped items levels can change this distribution. These percentages assume health is the standard 40x base damage before modifiers.") 
 
-    col_names = ["% Perf", "Speed", "APS", "DPS normal", "DPS v shield", "Lifesteal", "Regen/s", "Regen/hit"] 
+    col_names = ["% Perf", "Speed", "APS", "DPS", "Lifesteal", "Regen/s", "Regen/hit"] 
     second_df = pd.DataFrame()
     second_df['% Perf'] = SubN[:, 0]
 
@@ -870,8 +871,7 @@ if st.session_state.clicked:
  
     second_df['Speed'] = spd_str
     second_df['APS'] = aps
-    second_df['DPS normal'] = SubV[:,7]
-    second_df['DPS v shield'] = SubV[:,8]
+    second_df['DPS'] = SubV[:,7]
     second_df['Lifesteal'] = lifesteal 
     second_df['Regen/s'] = regenS
     second_df['Regen/hit'] = regenH
@@ -883,8 +883,7 @@ if st.session_state.clicked:
         second_df.style.format({
         '% Perf': '{:.2f}',
         'APS': '{:.2f}',
-        'DPS normal': '{:.2f}',
-        'DPS v shield': '{:.2f}',
+        'DPS': '{:.2f}',
         'Lifesteal': '{:.1f}%',
         'Regen/s': '{:.2f}%',
         'Regen/hit': '{:.2f}%'
