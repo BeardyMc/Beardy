@@ -893,18 +893,6 @@ if st.session_state.clicked:
         hide_index=True
     )
 
-    if fairy_choice == "5th hit boost":
-        st.write("This DPS value is the average over the 5 hits from the fairies boost. The first 4 hits will be 69.4% of the average, and the 5th is 2.22x the average")
-    elif fairy_choice == "Shield":
-        st.write("This assumes 4 slots for skill cooldown used.")
-
-    if fairy_shield == "Mixed" and melee_bad == "Melee":
-        st.write("A minimum acceptable DPS vs the crit shielded fairy has been set to 10.19, the max achievable by an 84% perfect, melee shielding fairy build.")
-    elif fairy_shield == "Mixed" and melee_bad == "Ranged":
-        st.write("A minimum acceptable DPS vs the crit shielded fairy has been set to 5.26, the max achievable by an 84% perfect, ranged shielding fairy build." )
-
-
-
     st.markdown("### SANDBOX / Compare Your Current Build")
     st.write("Do you want to compare a build? Either slide values or enter your substats below:")
 
@@ -959,19 +947,8 @@ if st.session_state.clicked:
     crit_hit_dmg = (crit_damage + 120)/100
     cchdmg_dp = get_dp_config(crit_hit_dmg) 
     crit_multi = crit_chance/100 * crit_hit_dmg + 1 - crit_chance/100 
-    mira_crit = crit_hit_dmg * 0.3
-    mira_multi = crit_chance/100 * mira_crit + 1 - crit_chance/100 
-    if fairy_choice == "5th hit boost":
-        user_DPS_multi = crit_multi * (1+damage/100) * (1+type_damage/100) * user_APS * 1.44
-        user_miraDPS_multi = mira_multi * (1+damage/100) * (1+type_damage/100) * user_APS * 1.44
-    else:
-        user_DPS_multi = crit_multi * (1+damage/100) * (1+type_damage/100) * user_APS 
-        user_miraDPS_multi = mira_multi * (1+damage/100) * (1+type_damage/100) * user_APS  
-    metric2 = f"{user_miraDPS_multi:.2f}".rstrip("0").rstrip(".")
-    delta2 = 100*(user_miraDPS_multi / optimal_dps_2 - 1)
-    if abs(delta2) < 0.01:
-        delta2=0
-
+ 
+    user_DPS_multi = crit_multi * (1+damage/100) * (1+type_damage/100) * user_APS 
 
     writeup = f"With an attack speed of {attack_speed:.{as_dp}f}%, your build's single attack cycle is {user_single:.1f}s and"
 
@@ -989,18 +966,6 @@ if st.session_state.clicked:
             crits = single_hit_damage*crit_hit_dmg
             crits_dp = get_dp_config(crits) 
             writeup2 += f"{single_hit_damage:g}dmg regular hits, dealing {crits:.{crits_dp}f} damage."
-            if fairy_choice == "5th hit boost":
-                lora_crit = crits*3.2
-                lora_crit_dp = get_dp_config(lora_crit) 
-                writeup2 += f" Lora will boost your 5th hit, if that is a critical hit it will be {lora_crit:.{lora_crit_dp}f}dmg."
-        elif fairy_choice == "5th hit boost":
-            lora_0 = crit_hit_dmg * 3.2
-            writeup2 += f"regular hits. If your boosted 5th hit is a critical hit, it will be {lora_0:.2f}".rstrip("0").rstrip(".")
-            writeup2 += "× your regular hits."
-        else:
-            writeup2 += "regular hits."
-            
-        st.write(writeup2)
 
     base_dmg = single_hit_damage / (1+damage/100) / (1+type_damage/100) 
     if single_hit_damage>0 and (damage>0 or type_damage>0):
@@ -1011,7 +976,7 @@ if st.session_state.clicked:
 
     writeup4 = "Your build's specific DPS multiplier is **" 
     metric1 = f"{user_DPS_multi:.2f}".rstrip("0").rstrip(".")
-    delta1 = 100*(user_DPS_multi / optimal_dps_1 - 1)
+    delta1 = 100*(user_DPS_multi / optimal_dps - 1)
     writeup4 += metric1
     if abs(delta1) < 0.01:
         delta1=0
@@ -1026,26 +991,13 @@ if st.session_state.clicked:
         writeup4 +="**." 
 
     st.write(writeup4)
-
-    if crit_chance > 0:
         
-        mira_crit_dp = get_dp_config(mira_crit)
-        writeup5 = f"Against a level 20 Mira, your crit hits will be lowered to {mira_crit:.{mira_crit_dp}f}× your base hits"
-        if single_hit_damage > 0:
-            mira_crits = crits * 0.3
-            mira_crits_dp = get_dp_config(mira_crits)
-            writeup5 += f", being {mira_crits:.{mira_crits_dp}f}"
-        writeup5 += ". Your DPS against these enemies will be **" 
         
-        writeup5 += metric2
-        writeup5 += "**."
-        st.write(writeup5)
-
     if N_ls > 0:
         if user_health == 0 or single_hit_damage == 0:
             build_regen_s = lifesteal * user_DPS_multi / 40
             build_regen_h = build_regen_s / user_APS
-            writeup6 = f"Against regular opponents, your lifesteal will regenerate {build_regen_s:.1f}% of your health per second,"
+            writeup6 = f"Against PvP opponents, your lifesteal will regenerate {build_regen_s:.1f}% of your health per second,"
             writeup6 += f" with the average hit recovering {build_regen_h:.1f}% of your health."
             if crit_chance > 0:
                 build_regen_s_Mira = lifesteal * user_miraDPS_multi / 40
@@ -1058,10 +1010,6 @@ if st.session_state.clicked:
             recovery_s = lifesteal * user_dps / (user_health * 5)
             recovery_h = recovery_s / user_APS
             writeup6 = f"With your in-game values of damage and health, you should recover {recovery_s:.1f}% of your health per second in PvP, with the average hit recovering {recovery_h:.1f}% health."
-            if crit_chance > 0:
-                recovery_s_Mira = lifesteal * base_dmg * user_miraDPS_multi / (user_health * 5)
-                recovery_h_Mira = recovery_s_Mira / user_APS
-                writeup6 += f" Against a lvl20 Mira, this drops to recovering {recovery_s_Mira:.1f}% health per second, and the average hit recovering {recovery_h_Mira:.1f}%."
 
 
         st.write(writeup6)
@@ -1074,14 +1022,8 @@ if st.session_state.clicked:
 
 
 
-    l_metric, r_metric = st.columns(2, wrap=False)
-    with l_metric:
-        st.metric(label="DPS", value=metric1, delta=f"{delta1:.2g}%", border=True)
-    if ideal_build["crit_chance"] > 0 or crit_chance > 0:
-        with r_metric:
-            st.metric(label="DPS vs Mira", value=metric2, delta=f"{delta2:.2g}%", border=True)
-
-
+    
+    st.metric(label="DPS", value=metric1, delta=f"{delta1:.2g}%", border=True)
 
 
 
