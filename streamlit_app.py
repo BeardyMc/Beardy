@@ -999,10 +999,7 @@ if st.session_state.clicked:
             build_regen_h = build_regen_s / user_APS
             writeup6 = f"Against PvP opponents, your lifesteal will regenerate {build_regen_s:.1f}% of your health per second,"
             writeup6 += f" with the average hit recovering {build_regen_h:.1f}% of your health."
-            if crit_chance > 0:
-                build_regen_s_Mira = lifesteal * user_miraDPS_multi / 40
-                build_regen_h_Mira = build_regen_s_Mira / user_APS
-                writeup6 += f" Against Mira, this is lowered to healing {build_regen_s_Mira:.1f}% health per second, and {build_regen_h_Mira:.1f}% per average hit."
+            
             if fairy_choice == "Damage":
                 writeup6 += "With Tira, your health is boosted, so you will receive a lower % of your health in recovery from lifesteal. If you enter your in-game values for damage and health we can calculate exact percentages for recovery."
 
