@@ -863,16 +863,20 @@ if st.session_state.clicked:
         
         spd_str.append(f"{spd:.0f}% ({C[-1,0]:.1f}s / {C[-1,1]:.1f}s)")
         aps.append((1-SubV[i,5]/100)/C[-1,0] + 0.02*SubV[i,5]/C[-1,1])
-        regenH.append((lifesteal[i]*SubV[i,7]/aps[i])/40)
-        regenS.append(lifesteal[i]*SubV[i,7]/40)
-        
+
+
         if fairy_choice=="Tira":
             lifestealV=SubV[i,0]*20*N_ls
         elif fairy_choice=="Mira":
             lifestealV = math.floor(SubV[i,0]*N_ls*15/5)*6.86
         elif fairy_choice=="Lora":
-            lifestealV = SubV[i,0]*20*SubN[i,4]
+            lifestealV = SubV[i,0]*20*SubN[i,5]
         lifesteal.append(lifestealV)
+
+        regenH.append((lifesteal[i]*SubV[i,7]/aps[i])/40)
+        regenS.append(lifesteal[i]*SubV[i,7]/40)
+        
+        
         
         
  
