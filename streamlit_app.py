@@ -98,7 +98,7 @@ def best_substats_Mira(timings, N_ls, melee_q):
     return Record, Record_stats
                        
 
-def best_substats_Tira(timings, N_ls, c_shield, melee_q):
+def best_substats_Tira(timings, N_ls, melee_q):
     timings=np.array(timings)
     # function for finding optimal substat builds
     cd_max = 0.8
@@ -130,7 +130,7 @@ def best_substats_Tira(timings, N_ls, c_shield, melee_q):
                         for N_spd in range(1, 13):
                             if (N_cc+N_spd+N_dc+N_dmg+N_cd) == (24-N_ls):
                                     spd = N_spd * spd_max * perf * 100
-                                    rdmg = 0.0445*(spd//10)
+                                    rdmg = 0.0445 * math.floor(spd/10)
                                     B = timings[:,0]<spd
                                     C = timings[B]
                                     time1 = C[-1, 1:3]
@@ -148,12 +148,12 @@ def best_substats_Tira(timings, N_ls, c_shield, melee_q):
                                     val_check=6
                                     if DPS > bestest[val_check]:
                                         bestest = best_new
-                                        best_val = [perf, CC*100, cd*100, health_r*100, rdmg*100, dc*100, spd, DPS]
+                                        best_val = [perf, CC*100, cd*100, dmg*100, rdmg*100, dc*100, spd, DPS]
     
                                     elif DPS == bestest[val_check]:
                                         if max(best_new[0:6]) < max(bestest[0:6]):
                                             bestest = best_new
-                                            best_val = [perf, CC*100, cd*100, health_r*100, rdmg*100, dc*100, spd, DPS]
+                                            best_val = [perf, CC*100, cd*100, dmg*100, rdmg*100, dc*100, spd, DPS]
         
         last_row_check = Record[-1][1:6]
         if np.any(last_row_check != bestest[0:5]) and best_val[7]>0:
@@ -168,7 +168,7 @@ def best_substats_Tira(timings, N_ls, c_shield, melee_q):
     return Record, Record_stats
 
 
-def best_substats_Lora(timings, N_ls, c_shield, melee_q):
+def best_substats_Lora(timings, N_ls, melee_q):
     timings=np.array(timings)
     # function for finding optimal substat builds
     cd_max = 0.8
@@ -206,7 +206,7 @@ def best_substats_Lora(timings, N_ls, c_shield, melee_q):
                         rdmg = N_rdmg * rdmg_max * perf
                 
                         for N_dc in range(8):  # 0 to 7 inclusive
-                            dc = min(1, 10*((dc_max * N_dc * perf)//10)
+                            dc = min(1.0, 0.1 * math.floor((dc_max * N_dc * perf + 1e-12) / 0.1))
                     
                             for N_spd in range(1, 13):
                                 if (N_cc+N_spd+N_dc+N_rdmg+N_dmg+N_cd) == (24-N_ls):
