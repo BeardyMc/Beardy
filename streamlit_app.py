@@ -205,7 +205,7 @@ def best_substats_Lora(timings, N_ls, melee_q):
                     for N_rdmg in range(rdmg_lim + 1):  # 0 up to N_dmg inclusive
                         rdmg = N_rdmg * rdmg_max * perf
                 
-                        for N_dc in range(8):  # 0 to 7 inclusive
+                        for N_dc in range(2,8):  # 0 to 7 inclusive
                             dc = min(1.0, 0.1 * math.floor((dc_max * N_dc * perf + 1e-12) / 0.1))
                     
                             for N_spd in range(1, 13):
