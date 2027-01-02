@@ -5,7 +5,6 @@ import hashlib
 import hmac
 import html
 import streamlit as st
-import streamlit.components.v1 as components
 
 
 def _watermark_secret() -> str:
