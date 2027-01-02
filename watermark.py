@@ -93,10 +93,12 @@ def render_slot_watermark(
     )
 
 
+_ORIGINAL_DATAFRAME = st.dataframe
+
 
 def tracked_dataframe(data, *, slot_label: str | None = None, **kwargs):
-    """Renders st.dataframe followed by a subtle slot-keyed reference caption."""
-    result = st.dataframe(data, **kwargs)
+    """Renders the original st.dataframe followed by a subtle slot-keyed reference caption."""
+    result = _ORIGINAL_DATAFRAME(data, **kwargs)
 
     active_slot = slot_label or st.session_state.get("auth_slot", "")
     if active_slot:
