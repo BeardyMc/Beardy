@@ -94,3 +94,28 @@ def render_slot_watermark(
 
 
 
+def tracked_dataframe(data, *, slot_label: str | None = None, **kwargs):
+    """Renders st.dataframe followed by a subtle slot-keyed reference caption."""
+    result = st.dataframe(data, **kwargs)
+
+    active_slot = slot_label or st.session_state.get("auth_slot", "")
+    if active_slot:
+        code = html.escape(get_watermark_code(active_slot))
+        st.markdown(
+            f"""
+            <div style="
+                font-family: monospace, sans-serif;
+                font-size: 0.68rem;
+                letter-spacing: 0.06em;
+                opacity: 0.28;
+                text-align: right;
+                margin-top: -0.45rem;
+                margin-bottom: 0.75rem;
+                pointer-events: none;
+                user-select: none;
+            ">Ref: {code}</div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+    return result
