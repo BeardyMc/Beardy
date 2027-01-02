@@ -7,70 +7,21 @@ import streamlit.components.v1 as components
 _TZ_RE = re.compile(r"^[A-Za-z_]+(?:/[A-Za-z0-9_+-]+){0,2}$")
 
 
-def capture_client_telemetry() -> dict:
-    """Reads non-PII browser telemetry once per session via a lightweight JS bridge."""
-    if "client_telemetry" in st.session_state:
-        return st.session_state["client_telemetry"]
-
-    raw_param = st.query_params.get("telemetry")
-    if raw_param:
+def _render_js_bridge(html: str, *, height: int = 0) -> None:
+    iframe_fn = getattr(st, "iframe", None)
+    if callable(iframe_fn):
         try:
-            payload = json.loads(raw_param)
-            cleaned = _sanitize_telemetry(payload)
-            st.session_state["client_telemetry"] = cleaned
-            # Remove telemetry param from URL after consuming
-            params = dict(st.query_params)
-            params.pop("telemetry", None)
-            st.query_params.clear()
-            for k, v in params.items():
-                st.query_params[k] = v
-            return cleaned
-        except Exception:
+            iframe_fn(html, height=height)
+            return
+        except TypeError:
             pass
+    components.html(html, height=height)
 
-    components.html(
-        """
-        <script>
-        (function() {
-            const KEY = "beardy_anon_device_id";
-            let devId = "";
-            try {
-                devId = localStorage.getItem(KEY) || "";
-                if (!devId) {
-                    devId = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
-                    localStorage.setItem(KEY, devId);
-                }
-            } catch (e) {
-                devId = "no_storage";
-            }
 
-            const intl = Intl.DateTimeFormat().resolvedOptions();
-            const w = window.innerWidth || 0;
-            const h = window.innerHeight || 0;
-            const bucketW = Math.round(w / 100) * 100;
-            const bucketH = Math.round(h / 100) * 100;
-
-            const data = {
-                dev_id: devId.slice(0, 64),
-                tz: (intl.timeZone || "").slice(0, 64),
-                offset: -new Date().getTimezoneOffset(),
-                locale: (navigator.language || "").slice(0, 16),
-                ua: (navigator.userAgent || "").slice(0, 240),
-                viewport: `${bucketW}x${bucketH}`
-            };
-
-            const url = new URL(window.parent.location.href);
-            if (!url.searchParams.get("telemetry")) {
-                url.searchParams.set("telemetry", JSON.stringify(data));
-                window.parent.location.replace(url.toString());
-            }
-        })();
-        </script>
-        """,
-        height=0,
+def _has_real_telemetry(t: dict) -> bool:
+    return bool(t.get("device_hash")) or (
+        t.get("client_tz") not in (None, "", "unknown", "invalid")
     )
-
-    return _sanitize_telemetry({})
 
 
 def _parse_ua(ua: str) -> tuple[str, str, str]:
@@ -117,7 +68,11 @@ def _sanitize_telemetry(payload: dict) -> dict:
         tz = "invalid"
 
     offset = payload.get("offset")
-    offset_min = int(offset) if isinstance(offset, (int, float)) and -900 <= offset <= 900 else None
+    offset_min = (
+        int(offset)
+        if isinstance(offset, (int, float)) and -900 <= offset <= 900
+        else None
+    )
 
     locale = re.sub(r"[^A-Za-z-]", "", str(payload.get("locale") or ""))[:16] or None
     viewport = re.sub(r"[^0-9x]", "", str(payload.get("viewport") or ""))[:15] or None
@@ -141,3 +96,70 @@ def _sanitize_telemetry(payload: dict) -> dict:
         "viewport_bucket": viewport,
         "device_hash": device_hash,
     }
+
+
+def capture_client_telemetry() -> dict:
+    """Reads non-PII browser telemetry once per session via a lightweight JS bridge."""
+    cached = st.session_state.get("client_telemetry")
+    if isinstance(cached, dict) and _has_real_telemetry(cached):
+        return cached
+
+    raw_param = st.query_params.get("telemetry")
+    if raw_param:
+        try:
+            payload = json.loads(raw_param)
+            cleaned = _sanitize_telemetry(payload)
+            if _has_real_telemetry(cleaned):
+                st.session_state["client_telemetry"] = cleaned
+            params = dict(st.query_params)
+            params.pop("telemetry", None)
+            st.query_params.clear()
+            for k, v in params.items():
+                st.query_params[k] = v
+            return cleaned
+        except Exception:
+            pass
+
+    _render_js_bridge(
+        """
+        <script>
+        (function() {
+            const KEY = "beardy_anon_device_id";
+            let devId = "";
+            try {
+                devId = localStorage.getItem(KEY) || "";
+                if (!devId) {
+                    devId = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
+                    localStorage.setItem(KEY, devId);
+                }
+            } catch (e) {
+                devId = "no_storage";
+            }
+
+            const intl = Intl.DateTimeFormat().resolvedOptions();
+            const w = window.innerWidth || 0;
+            const h = window.innerHeight || 0;
+            const bucketW = Math.round(w / 100) * 100;
+            const bucketH = Math.round(h / 100) * 100;
+
+            const data = {
+                dev_id: devId.slice(0, 64),
+                tz: (intl.timeZone || "").slice(0, 64),
+                offset: -new Date().getTimezoneOffset(),
+                locale: (navigator.language || "").slice(0, 16),
+                ua: (navigator.userAgent || "").slice(0, 240),
+                viewport: `${bucketW}x${bucketH}`
+            };
+
+            const url = new URL(window.parent.location.href);
+            if (!url.searchParams.get("telemetry")) {
+                url.searchParams.set("telemetry", JSON.stringify(data));
+                window.parent.location.replace(url.toString());
+            }
+        })();
+        </script>
+        """,
+        height=0,
+    )
+
+    return _sanitize_telemetry({})
