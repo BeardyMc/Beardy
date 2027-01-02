@@ -341,8 +341,8 @@ def check_password():
 
 
 # 3. Halt the app right here if the user hasn't logged in yet
-#if not check_password():
-#  st.stop()
+if not check_password():
+  st.stop()
 
 
 
