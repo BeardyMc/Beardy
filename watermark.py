@@ -38,29 +38,36 @@ def build_watermark_lookup(slot_labels: list[str]) -> dict[str, str]:
     return lookup
 
 
-def render_slot_watermark(slot_label: str, *, opacity: float = 0.032) -> None:
-    """Renders a single alternating white/black repeating SVG watermark background."""
+def render_slot_watermark(
+    slot_label: str,
+    *,
+    opacity: float = 0.045,
+    font_size: int = 10,
+) -> None:
+    """Renders a denser, smaller repeating SVG watermark across the app background."""
     if not slot_label:
         return
 
     code = html.escape(get_watermark_code(slot_label))
-    safe_opacity = max(0.01, min(0.15, float(opacity)))
+    safe_opacity = max(0.015, min(0.18, float(opacity)))
+    size = max(8, min(16, int(font_size)))
 
+    # Tighter tile so complete codes show up in narrow gaps and margins.
+    tile_w, tile_h = 230, 130
     svg = f"""
-    <svg xmlns="http://www.w3.org/2000/svg" width="420" height="260" viewBox="0 0 420 260">
-      <g transform="rotate(-24 210 130)"
-         font-family="monospace, sans-serif" font-size="14" font-weight="500" letter-spacing="3">
-        <text x="20" y="85" fill="#ffffff" fill-opacity="{safe_opacity}">{code}</text>
-        <text x="190" y="145" fill="#000000" fill-opacity="{safe_opacity}">{code}</text>
-        <text x="45" y="205" fill="#000000" fill-opacity="{safe_opacity}">{code}</text>
-        <text x="220" y="255" fill="#ffffff" fill-opacity="{safe_opacity}">{code}</text>
+    <svg xmlns="http://www.w3.org/2000/svg" width="{tile_w}" height="{tile_h}" viewBox="0 0 {tile_w} {tile_h}">
+      <g transform="rotate(-22 {tile_w // 2} {tile_h // 2})"
+         font-family="monospace, sans-serif" font-size="{size}" font-weight="600" letter-spacing="1.5">
+        <text x="8" y="42" fill="#ffffff" fill-opacity="{safe_opacity}">{code}</text>
+        <text x="112" y="88" fill="#000000" fill-opacity="{safe_opacity}">{code}</text>
+        <text x="18" y="124" fill="#000000" fill-opacity="{safe_opacity}">{code}</text>
       </g>
     </svg>
     """.strip()
 
     encoded_svg = base64.b64encode(svg.encode("utf-8")).decode("ascii")
 
-        st.markdown(
+    st.markdown(
         f"""
         <style>
         [data-testid="stAppViewContainer"] {{
@@ -79,11 +86,11 @@ def render_slot_watermark(slot_label: str, *, opacity: float = 0.032) -> None:
         [data-testid="stDataFrame"],
         [data-testid="stDataFrame"] > div {{
             background: transparent !important;
-            opacity: 0.92;
         }}
         </style>
         """,
         unsafe_allow_html=True,
     )
+
 
 
