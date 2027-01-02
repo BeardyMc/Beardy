@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 import hmac
+import time
 import libsql
 import pandas as pd
 import streamlit as st
@@ -24,6 +25,24 @@ AUDIT_COLUMNS = [
     "session_id",
     "page_name",
 ]
+
+
+def _is_stale_stream_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    return (
+        "stream not found" in msg
+        or "stream_expired" in msg
+        or "stream error" in msg
+        or "idle for too long" in msg
+        or "rolled back" in msg
+        or "sqlite_busy" in msg
+        or "connection closed before message completed" in msg
+        or "connection reset" in msg
+        or "broken pipe" in msg
+        or "transport" in msg
+        or "timed out" in msg
+        or ("hrana" in msg and ("404" in msg or "http error" in msg))
+    )
 
 
 @st.cache_resource
@@ -57,6 +76,37 @@ def get_audit_conn():
     """)
     conn.commit()
     return conn
+
+
+def reset_audit_conn() -> None:
+    """Closes the cached Turso connection if possible and clears @st.cache_resource."""
+    try:
+        conn = get_audit_conn()
+        close_fn = getattr(conn, "close", None)
+        if callable(close_fn):
+            close_fn()
+    except Exception:
+        pass
+    finally:
+        get_audit_conn.clear()
+
+
+def run_with_reconnect(operation, *, max_retries: int = 2):
+    """Runs operation(conn), reconnecting with short backoff on stale Hrana streams."""
+    attempt = 0
+    while True:
+        try:
+            return operation(get_audit_conn())
+        except Exception as exc:
+            if attempt >= max_retries or not _is_stale_stream_error(exc):
+                raise
+            attempt += 1
+            print(
+                f"Stale Turso audit stream detected (attempt {attempt}/{max_retries}), reconnecting: {exc}",
+                flush=True,
+            )
+            reset_audit_conn()
+            time.sleep(0.25 * attempt)
 
 
 def _slot_map() -> dict[str, str]:
@@ -94,7 +144,6 @@ def record_login_event(
     if is_admin and not log_admin:
         return
 
-    conn = get_audit_conn()
     t = telemetry or {}
     now_utc = datetime.now(timezone.utc).isoformat()
     dev_prefix = (t.get("device_hash") or "nosid")[:8]
@@ -102,52 +151,57 @@ def record_login_event(
         "anon_session_id",
         f"{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}-{dev_prefix}",
     )
-
-    conn.execute(
-        """
-        INSERT INTO password_login_events (
-            slot_label, is_honeypot, logged_at, event_type,
-            client_tz, tz_offset_min, locale, device_type,
-            os_family, browser_family, viewport_bucket,
-            device_hash, session_id, page_name
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """,
-        (
-            slot_label,
-            1 if is_honeypot else 0,
-            now_utc,
-            event_type,
-            t.get("client_tz"),
-            t.get("tz_offset_min"),
-            t.get("locale"),
-            t.get("device_type"),
-            t.get("os_family"),
-            t.get("browser_family"),
-            t.get("viewport_bucket"),
-            t.get("device_hash"),
-            session_id,
-            page_name,
-        ),
+    params = (
+        slot_label,
+        1 if is_honeypot else 0,
+        now_utc,
+        event_type,
+        t.get("client_tz"),
+        t.get("tz_offset_min"),
+        t.get("locale"),
+        t.get("device_type"),
+        t.get("os_family"),
+        t.get("browser_family"),
+        t.get("viewport_bucket"),
+        t.get("device_hash"),
+        session_id,
+        page_name,
     )
-    conn.commit()
+
+    def _write(conn):
+        conn.execute(
+            """
+            INSERT INTO password_login_events (
+                slot_label, is_honeypot, logged_at, event_type,
+                client_tz, tz_offset_min, locale, device_type,
+                os_family, browser_family, viewport_bucket,
+                device_hash, session_id, page_name
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            params,
+        )
+        conn.commit()
+
+    run_with_reconnect(_write)
     st.cache_data.clear()
 
 
 @st.cache_data(ttl=15)
 def load_login_events(limit: int = 5000) -> pd.DataFrame:
-    conn = get_audit_conn()
     cols_sql = ", ".join(AUDIT_COLUMNS)
-    cur = conn.execute(
-        f"""
+    query = f"""
         SELECT {cols_sql}
         FROM password_login_events
         ORDER BY id DESC
         LIMIT ?
-        """,
-        (int(limit),),
-    )
-    rows = cur.fetchall()
+    """
+
+    def _read(conn):
+        cur = conn.execute(query, (int(limit),))
+        return cur.fetchall()
+
+    rows = run_with_reconnect(_read)
     if not rows:
         df = pd.DataFrame(columns=AUDIT_COLUMNS)
         df["logged_at_dt"] = pd.Series(dtype="datetime64[ns, UTC]")
