@@ -39,42 +39,39 @@ def build_watermark_lookup(slot_labels: list[str]) -> dict[str, str]:
     return lookup
 
 
-def render_slot_watermark(slot_label: str, *, opacity: float = 0.055) -> None:
-    """Renders a subtle repeating watermark tile for the active access slot."""
+def render_slot_watermark(slot_label: str, *, opacity: float = 0.028) -> None:
+    """Renders a discreet, repeating full-page SVG watermark background."""
     if not slot_label:
         return
 
     code = html.escape(get_watermark_code(slot_label))
-    safe_opacity = max(0.01, min(0.25, float(opacity)))
+    safe_opacity = max(0.01, min(0.15, float(opacity)))
 
     svg = f"""
-    <svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
-      <g transform="rotate(-24 160 100)" fill="#ffffff" fill-opacity="{safe_opacity}"
-         font-family="monospace, sans-serif" font-size="16" font-weight="600" letter-spacing="3">
-        <text x="24" y="88">{code}</text>
-        <text x="140" y="176">{code}</text>
+    <svg xmlns="http://www.w3.org/2000/svg" width="360" height="220" viewBox="0 0 360 220">
+      <g transform="rotate(-24 180 110)" fill="#ffffff" fill-opacity="{safe_opacity}"
+         font-family="monospace, sans-serif" font-size="14" font-weight="500" letter-spacing="3">
+        <text x="20" y="90">{code}</text>
+        <text x="170" y="185">{code}</text>
       </g>
     </svg>
     """.strip()
 
     encoded_svg = base64.b64encode(svg.encode("utf-8")).decode("ascii")
-    markup = f"""
-    <div style="
-        width: 100%;
-        height: 150px;
-        pointer-events: none;
-        user-select: none;
-        background-image: url('data:image/svg+xml;base64,{encoded_svg}');
-        background-repeat: repeat;
-        border-radius: 8px;
-    "></div>
-    """
 
-    iframe_fn = getattr(st, "iframe", None)
-    if callable(iframe_fn):
-        try:
-            iframe_fn(markup, height=150)
-            return
-        except (TypeError, ValueError):
-            pass
-    components.html(markup, height=150, scrolling=False)
+    st.markdown(
+        f"""
+        <style>
+        [data-testid="stAppViewContainer"] {{
+            background-image: url("data:image/svg+xml;base64,{encoded_svg}");
+            background-repeat: repeat;
+            background-attachment: fixed;
+        }}
+        [data-testid="stHeader"] {{
+            background: transparent;
+        }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
