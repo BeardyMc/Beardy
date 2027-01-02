@@ -6,6 +6,10 @@ import time
 import requests
 import json
 from pathlib import Path
+import streamlit as st
+from watermark import tracked_dataframe
+
+st.dataframe = tracked_dataframe  
 
 ### seasonal changing bits at the top here for easy editing
 
