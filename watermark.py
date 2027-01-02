@@ -27,7 +27,7 @@ def get_watermark_code(slot_label: str) -> str:
         f"beardy-wm:{slot_label}".encode("utf-8"),
         hashlib.sha256,
     ).hexdigest().upper()
-    return f"WM-{mac[:8]}"
+    return f"TP-{mac[:8]}"
 
 
 def build_watermark_lookup(slot_labels: list[str]) -> dict[str, str]:
