@@ -67,7 +67,7 @@ summary_view = (
     if (only_flagged and not summary_df.empty and "flag_12d_3tz" in summary_df.columns)
     else summary_df
 )
-st.dataframe(summary_view, use_container_width=True, hide_index=True)
+st.dataframe(summary_view, width="stretch", hide_index=True)
 
 st.subheader("Raw Audit Events")
 if events.empty:
@@ -118,7 +118,7 @@ display_cols = [
     "page_name",
 ]
 available_display_cols = [c for c in display_cols if c in view_df.columns]
-st.dataframe(view_df[available_display_cols], use_container_width=True, hide_index=True)
+st.dataframe(view_df[available_display_cols], width="stretch", hide_index=True)
 
 export_cols = [c for c in AUDIT_COLUMNS if c in view_df.columns]
 st.download_button(
