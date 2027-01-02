@@ -38,8 +38,8 @@ def build_watermark_lookup(slot_labels: list[str]) -> dict[str, str]:
     return lookup
 
 
-def render_slot_watermark(slot_label: str, *, opacity: float = 0.028) -> None:
-    """Renders a discreet, repeating full-page SVG watermark background."""
+def render_slot_watermark(slot_label: str, *, opacity: float = 0.032) -> None:
+    """Renders a single alternating white/black repeating SVG watermark background."""
     if not slot_label:
         return
 
@@ -47,11 +47,13 @@ def render_slot_watermark(slot_label: str, *, opacity: float = 0.028) -> None:
     safe_opacity = max(0.01, min(0.15, float(opacity)))
 
     svg = f"""
-    <svg xmlns="http://www.w3.org/2000/svg" width="360" height="220" viewBox="0 0 360 220">
-      <g transform="rotate(-24 180 110)" fill="#ffffff" fill-opacity="{safe_opacity}"
+    <svg xmlns="http://www.w3.org/2000/svg" width="420" height="260" viewBox="0 0 420 260">
+      <g transform="rotate(-24 210 130)"
          font-family="monospace, sans-serif" font-size="14" font-weight="500" letter-spacing="3">
-        <text x="20" y="90">{code}</text>
-        <text x="170" y="185">{code}</text>
+        <text x="20" y="85" fill="#ffffff" fill-opacity="{safe_opacity}">{code}</text>
+        <text x="190" y="145" fill="#000000" fill-opacity="{safe_opacity}">{code}</text>
+        <text x="45" y="205" fill="#000000" fill-opacity="{safe_opacity}">{code}</text>
+        <text x="220" y="255" fill="#ffffff" fill-opacity="{safe_opacity}">{code}</text>
       </g>
     </svg>
     """.strip()
