@@ -5,6 +5,8 @@ from login_audit import (
     build_slot_summary,
     load_login_events,
 )
+from watermark import build_watermark_lookup
+
 
 st.title("Officer Audit Viewer")
 
@@ -68,6 +70,24 @@ summary_view = (
     else summary_df
 )
 st.dataframe(summary_view, width="stretch", hide_index=True)
+
+
+slot_labels = list(dict(st.secrets.get("access_slots", {})).keys())
+wm_lookup = build_watermark_lookup(slot_labels)
+
+with st.expander("Watermark Code Lookup"):
+    query = st.text_input(
+        "Code from screenshot",
+        placeholder="WM-9F3A1C2B",
+    ).strip().upper()
+    if query:
+        match = wm_lookup.get(query)
+        if match:
+            st.success(f"Matched slot: **{match}**")
+        else:
+            st.warning("No matching slot code found. Check `TELEMETRY_SALT` or screenshot cropping.")
+
+
 
 st.subheader("Raw Audit Events")
 if events.empty:
