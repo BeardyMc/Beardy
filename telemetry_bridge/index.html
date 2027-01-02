@@ -4,45 +4,88 @@
     <script>
       (function () {
         const KEY = "beardy_anon_device_id";
-        let devId = "";
-        try {
-          devId = localStorage.getItem(KEY) || "";
-          if (!devId) {
-            devId =
-              (crypto.randomUUID && crypto.randomUUID()) ||
-              String(Math.random()).slice(2) + "-" + Date.now();
-            localStorage.setItem(KEY, devId);
-          }
-        } catch (e) {
-          devId = "no_storage";
+        let sent = false;
+
+        function postMsg(type, extra) {
+          window.parent.postMessage(
+            Object.assign({ isStreamlitMessage: true, type }, extra || {}),
+            "*"
+          );
         }
 
-        const intl = Intl.DateTimeFormat().resolvedOptions();
-        const w = window.innerWidth || 0;
-        const h = window.innerHeight || 0;
+        function getDeviceId() {
+          try {
+            let id = window.localStorage.getItem(KEY) || "";
+            if (!id) {
+              id =
+                (window.crypto && crypto.randomUUID && crypto.randomUUID()) ||
+                String(Math.random()).slice(2) + "-" + Date.now();
+              window.localStorage.setItem(KEY, id);
+            }
+            return id;
+          } catch (e) {
+            try {
+              let id = window.sessionStorage.getItem(KEY) || "";
+              if (!id) {
+                id = "sess-" + String(Math.random()).slice(2) + "-" + Date.now();
+                window.sessionStorage.setItem(KEY, id);
+              }
+              return id;
+            } catch (_) {
+              return "no_storage";
+            }
+          }
+        }
 
-        const payload = {
-          dev_id: String(devId).slice(0, 64),
-          tz: String(intl.timeZone || "").slice(0, 64),
-          offset: -new Date().getTimezoneOffset(),
-          locale: String(navigator.language || "").slice(0, 16),
-          ua: String(navigator.userAgent || "").slice(0, 240),
-          viewport: `${Math.round(w / 100) * 100}x${Math.round(h / 100) * 100}`,
-        };
+        function getViewportBucket() {
+          let w = 0;
+          let h = 0;
 
-        window.parent.postMessage(
-          { isStreamlitMessage: true, type: "streamlit:componentReady", apiVersion: 1 },
-          "*"
-        );
-        window.parent.postMessage(
-          {
-            isStreamlitMessage: true,
-            type: "streamlit:setComponentValue",
+          try {
+            w = window.top?.visualViewport?.width || window.top?.innerWidth || 0;
+            h = window.top?.visualViewport?.height || window.top?.innerHeight || 0;
+          } catch (_) {}
+
+          if (!w || !h) {
+            const vv = window.visualViewport;
+            w = vv?.width || document.documentElement?.clientWidth || window.innerWidth || 0;
+            h = vv?.height || document.documentElement?.clientHeight || window.innerHeight || 0;
+          }
+
+          const bw = Math.round(w / 100) * 100;
+          const bh = Math.round(h / 100) * 100;
+          return bw > 0 && bh > 0 ? `${bw}x${bh}` : null;
+        }
+
+        function emitTelemetry() {
+          if (sent) return;
+          sent = true;
+
+          const intl = Intl.DateTimeFormat().resolvedOptions();
+          const payload = {
+            dev_id: String(getDeviceId()).slice(0, 64),
+            tz: String(intl.timeZone || "").slice(0, 64),
+            offset: -new Date().getTimezoneOffset(),
+            locale: String(navigator.language || "").slice(0, 16),
+            ua: String(navigator.userAgent || "").slice(0, 240),
+            viewport: getViewportBucket(),
+          };
+
+          postMsg("streamlit:setFrameHeight", { height: 1 });
+          postMsg("streamlit:setComponentValue", {
             value: payload,
             dataType: "json",
-          },
-          "*"
-        );
+          });
+        }
+
+        window.addEventListener("message", function (event) {
+          if (event.data && event.data.type === "streamlit:render") {
+            emitTelemetry();
+          }
+        });
+
+        postMsg("streamlit:componentReady", { apiVersion: 1 });
+        setTimeout(emitTelemetry, 150);
       })();
     </script>
   </body>
