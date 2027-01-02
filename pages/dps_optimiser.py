@@ -260,7 +260,10 @@ if "auth_slot" not in st.session_state or not st.session_state.auth_slot:
 
 
 # Pull timings from github file
-TIMINGS_PATH = Path(__file__).with_name("data") / "timings.json"
+# Repo root from pages/dps_optimiser.py -> <repo_root>/data/timings.json
+REPO_ROOT = Path(__file__).resolve().parents[1]
+TIMINGS_PATH = REPO_ROOT / "data" / "timings.json"
+
 
 @st.cache_data
 def load_timings(path: str = str(TIMINGS_PATH), mtime: float = 0.0) -> dict:
