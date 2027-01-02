@@ -31,7 +31,7 @@ events = load_login_events()
 # Top alert banners
 canary_hits = int((events["slot_label"] == CANARY_SLOT).sum()) if not events.empty else 0
 if canary_hits > 0:
-    st.error(f"Canary triggered {canary_hits} time(s) — an unissued/leaked code was used.")
+    st.error(f"Canary triggered {canary_hits} time(s) — an old code was used.")
 
 summary_df = build_slot_summary(events)
 flagged_slots = (
