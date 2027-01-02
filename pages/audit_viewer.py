@@ -23,7 +23,7 @@ if not st.session_state.officer_unlocked:
                 st.error("Invalid officer password.")
     st.stop()
 
-col_lock, col_refresh = st.columns([1, 1])
+col_lock, col_refresh = st.columns([1, 1], wrap=False)
 with col_lock:
     if st.button("Lock Officer View"):
         st.session_state.officer_unlocked = False
