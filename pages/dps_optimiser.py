@@ -7,9 +7,8 @@ import requests
 import json
 from pathlib import Path
 import streamlit as st
-from watermark import tracked_dataframe
-
-dataframe = tracked_dataframe  
+from watermark import w_dataframe
+  
 
 ### seasonal changing bits at the top here for easy editing
 
@@ -756,7 +755,8 @@ if st.session_state.clicked:
     st.divider()
     st.subheader("Results")
     st.write("This is optimising for the highest DPS, which sometimes lowers speed for bigger hits. This has the trade-off of hampering survivability if the enemy can hit you multiple times between your lifesteal activating. \n\nHere are the number of slots that should be given to each substat if the required level of perfection is reached, plus the raw substat value:")
-    st.dataframe(
+
+    w_dataframe(
         combined_df, 
         width="stretch", 
         height="content", 
@@ -810,7 +810,7 @@ if st.session_state.clicked:
 
 
 
-    st.dataframe(
+    w_dataframe(
         second_df.style.format({
         '% Perf': '{:.2f}',
         'APS': '{:.2f}',
@@ -957,7 +957,7 @@ if st.session_state.clicked:
 
     st.divider()
     st.write("Here is the full breakpoint table for your build:")
-    st.dataframe(df, width="stretch", height="content", hide_index=True)
+    w_dataframe(df, width="stretch", height="content", hide_index=True)
 
 
 
