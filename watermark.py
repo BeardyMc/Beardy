@@ -60,7 +60,7 @@ def render_slot_watermark(slot_label: str, *, opacity: float = 0.032) -> None:
 
     encoded_svg = base64.b64encode(svg.encode("utf-8")).decode("ascii")
 
-    st.markdown(
+        st.markdown(
         f"""
         <style>
         [data-testid="stAppViewContainer"] {{
@@ -68,11 +68,22 @@ def render_slot_watermark(slot_label: str, *, opacity: float = 0.032) -> None:
             background-repeat: repeat;
             background-attachment: fixed;
         }}
-        [data-testid="stHeader"] {{
-            background: transparent;
+        [data-testid="stHeader"],
+        [data-testid="stMain"],
+        [data-testid="stMainBlockContainer"],
+        .stElementContainer,
+        [data-testid="stMetric"],
+        [data-testid="stExpander"] > details {{
+            background-color: transparent !important;
+        }}
+        [data-testid="stDataFrame"],
+        [data-testid="stDataFrame"] > div {{
+            background: transparent !important;
+            opacity: 0.92;
         }}
         </style>
         """,
         unsafe_allow_html=True,
     )
+
 
