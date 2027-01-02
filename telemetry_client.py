@@ -7,15 +7,16 @@ import streamlit.components.v1 as components
 _TZ_RE = re.compile(r"^[A-Za-z_]+(?:/[A-Za-z0-9_+-]+){0,2}$")
 
 
-def _render_js_bridge(html: str, *, height: int = 0) -> None:
+def _render_js_bridge(html: str, *, height: int = 1) -> None:
     iframe_fn = getattr(st, "iframe", None)
     if callable(iframe_fn):
         try:
-            iframe_fn(html, height=height)
+            safe_height = height if isinstance(height, str) else max(1, int(height))
+            iframe_fn(html, height=safe_height)
             return
-        except TypeError:
+        except (TypeError, ValueError):
             pass
-    components.html(html, height=height)
+    components.html(html, height=max(0, int(height)) if isinstance(height, int) else 0)
 
 
 def _has_real_telemetry(t: dict) -> bool:
