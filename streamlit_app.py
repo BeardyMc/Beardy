@@ -13,6 +13,8 @@ from login_audit import (
     record_login_event,
     verify_access_code,
 )
+from telemetry_client import capture_client_telemetry
+
 
 # ==========================================
 # PASSWORD GATE
@@ -20,6 +22,9 @@ from login_audit import (
 if "auth_slot" not in st.session_state:
     st.session_state.auth_slot = None
     st.session_state.auth_is_canary = False
+
+
+telemetry = capture_client_telemetry()
 
 if not st.session_state.auth_slot:
     with st.form("clan_login_form", clear_on_submit=True):
@@ -30,11 +35,20 @@ if not st.session_state.auth_slot:
                 st.session_state.auth_slot = slot
                 st.session_state.auth_is_canary = is_canary
                 st.session_state.officer_unlocked = is_admin
-                record_login_event(slot, is_honeypot=is_canary)
+                record_login_event(
+                    slot,
+                    is_honeypot=is_canary,
+                    is_admin=is_admin,
+                    log_admin=False,
+                    event_type="canary_hit" if is_canary else "login_ok",
+                    telemetry=telemetry,
+                    page_name="login",
+                )
                 st.rerun()
             else:
                 st.error("Invalid access code.")
     st.stop()
+
 
 # ==========================================
 # PAGE NAVIGATION
