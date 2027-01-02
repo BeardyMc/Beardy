@@ -251,4 +251,7 @@ def best_substats_Lora(timings, N_ls, melee_q):
 
 ### seasonal functions over
 
+st.title("Beardy's Forge Master DPS Optimiser")
+
+
 
