@@ -255,3 +255,767 @@ st.title("Beardy's Forge Master DPS Optimiser")
 
 
 
+
+########
+########
+## add turso stuff here
+########
+########
+########
+
+
+
+
+
+  # Render login screen if not authenticated yet
+  if (
+      "password_correct" not in st.session_state
+      or not st.session_state["password_correct"]
+  ):
+    st.subheader("🔒 Restricted Access")
+    st.write(
+        "This is not a widely shared tool yet, please enter a valid password"
+        " to continue."
+    )
+
+    # Show an error message only if they've already tried and failed
+    if (
+        "password_correct" in st.session_state
+        and not st.session_state["password_correct"]
+    ):
+      st.error("😕 Password incorrect")
+
+    st.text_input(
+        "Password",
+        type="password",
+        on_change=password_entered,
+        key="password_input",
+    )
+    return False
+
+  return True
+
+
+
+
+
+# 3. Halt the app right here if the user hasn't logged in yet
+if not check_password():
+  st.stop()
+
+
+
+# 4. Pull timings from github file
+TIMINGS_PATH = Path(__file__).with_name("data") / "timings.json"
+
+@st.cache_data
+def load_timings(path: str = str(TIMINGS_PATH), mtime: float = 0.0) -> dict:
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+def get_timings() -> dict:
+    try:
+        mtime = TIMINGS_PATH.stat().st_mtime
+        return load_timings(str(TIMINGS_PATH), mtime)
+    except OSError as exc:
+        st.error(f"Could not load timings JSON ({TIMINGS_PATH}): {exc}")
+        st.stop()
+
+timings_data = get_timings()
+MELEE_WEAPONS = timings_data["melee"]
+RANGED_WEAPONS = timings_data["ranged"]
+SKIN_MODIFIERS = timings_data["skins"]
+
+
+
+
+if "clicked" not in st.session_state:
+    st.session_state.clicked = False
+
+
+
+st.write(
+    "Please select your weapon:" 
+)
+
+col1, col2 = st.columns([3, 2], wrap=False)
+with col1:
+    st.write("Do you have ranged or melee weapon?") 
+with col2:
+    melee_bad = st.segmented_control(
+        "Do you have ranged or melee weapon?", 
+        [
+            "Ranged", 
+            "Melee"
+        ],
+        required=True,
+        default="Ranged",
+        selection_mode="single", 
+        label_visibility="collapsed",
+        width="stretch"  
+    )
+
+weapon_pool = MELEE_WEAPONS if melee_bad == "Melee" else RANGED_WEAPONS
+age_options = list(weapon_pool.keys())
+
+selected_age = st.segmented_control(
+    "Age:",
+    age_options,
+    required=True,
+    default="Primitive" if "Primitive" in age_options else age_options[0],
+    selection_mode="single",
+    width="stretch",
+)
+
+items = list(weapon_pool[selected_age].keys())
+
+
+# choose item 
+selected_item = st.segmented_control(
+    "Weapon:",
+    items, 
+    required=True,
+    default=items[0],
+    selection_mode="single"
+    )
+
+# get windup
+if melee_bad == "Melee":
+    item_windup =  MELEE_WEAPONS[selected_age].get(selected_item, 1.5)
+else:
+    item_windup = RANGED_WEAPONS[selected_age].get(selected_item, 1.5)
+
+col1, col2 = st.columns([3, 2], wrap=False)
+with col1:
+    st.write("Do you have a weapon skin?") 
+with col2:
+    skin_hider = st.segmented_control(
+        "Do you have a weapon skin?", 
+        [
+            "Yes", 
+            "No"
+        ],
+        required=True,
+        default="No",
+        selection_mode="single",
+        label_visibility="collapsed",
+        width="stretch" 
+    ) 
+if skin_hider == "No":
+    skin_q = "None"
+else:
+    skin_options = sorted(SKIN_MODIFIERS.keys())
+    default_skin = "Clown" if "Clown" in skin_options else skin_options[0]
+    skin_q = st.segmented_control(
+        "Skin:",
+        skin_options,
+        required=True,
+        default=default_skin,
+        selection_mode="single",
+    )
+
+
+
+# Show on screen windup
+st.write(f"Item Windup for {selected_item}: **{item_windup}s**")
+
+
+if skin_q != "None":
+    skin_entry = SKIN_MODIFIERS.get(skin_q, {})
+    if isinstance(skin_entry, dict):
+        mode_key = "melee" if melee_bad == "Melee" else "ranged"
+        skin_windup = skin_entry.get(mode_key, skin_entry.get("default", 1.0))
+    else:
+        skin_windup = float(skin_entry)
+    st.write(f"Windup for **{skin_q}** skin: {skin_windup}")
+
+
+st.markdown("**Fairy Choice:**")
+
+st.markdown(
+    """
+    <style>
+    [class*="st-key-fairy_choice_ctrl"] [data-testid="stButtonGroup"] button,
+    [class*="st-key-fairy_choice_ctrl"] [role="radiogroup"] label {
+        min-height: 4.2rem !important;
+        height: auto !important;
+        padding-top: 0.65rem !important;
+        padding-bottom: 0.65rem !important;
+        line-height: 1.25 !important;
+        white-space: normal !important;
+        text-align: center !important;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+fairy_options = [
+    f for f in FAIRY_SEASON_SUBTEXT
+    if not (melee_bad == "Melee" and f == "Tira")
+]
+
+if melee_bad == "Melee" and st.session_state.get("fairy_choice_ctrl") == "Tira":
+    st.session_state["fairy_choice_ctrl"] = "Lora"
+
+fairy_choice = st.segmented_control(
+    "Fairy Choice Label",
+    fairy_options,
+    format_func=lambda f: f"{f}\n\n{FAIRY_SEASON_SUBTEXT[f]}",
+    label_visibility="collapsed",
+    required=True,
+    default="Lora",
+    selection_mode="single",
+    width="stretch",
+    key="fairy_choice_ctrl", 
+)
+
+st.caption(f"**{fairy_choice}:** {FAIRY_FULL_DESC[fairy_choice]}")
+
+
+if fairy_choice=="Tira":
+  N_ls = st.slider(
+    label="Select desired amount of lifesteal slots:", 
+    min_value=0,
+    max_value=12,
+    value=3,
+    step=1
+  )
+elif fairy_choice=="Mira":
+  N_ls = st.slider(
+    label="Select desired number of health slots:", 
+    min_value=0,
+    max_value=12,
+    value=4,
+    step=1
+  )
+else:
+  N_ls=0
+
+
+# Create columns: push space to the left, keep button on the right, taking up 2/5 of row.
+col1, col2 = st.columns([3, 2], wrap=False)
+
+with col2:
+    clicked = st.button("Let's go!", width="stretch")
+
+if clicked:
+    st.session_state.clicked = clicked
+
+def calculate_breakpoints(Windup):
+    #fun comes here
+    breakpoints=[[0,0,0]] #initialise
+    BaseD=1.5 #standard time for all weapons
+
+    inc= math.floor((2**32)/10)/(2**32) #fd6
+    n_tics = math.ceil(Windup / inc)
+    first_hit = inc * n_tics
+    cooldown_tics = max(1, math.ceil((BaseD - first_hit) / inc))
+    total_t = (n_tics + cooldown_tics + 1) * 0.1
+
+    breakpoints[0][1] = round(total_t,1) #first row, second val
+
+    d_reset = Windup * 0.75
+    gap = max(1, math.ceil((Windup - d_reset) / inc))
+    t2 = d_reset + gap * inc
+    d_cool = max(1, math.ceil((BaseD - t2) / inc))
+    n_tics = math.ceil(Windup / inc)
+    d_total = gap + d_cool + 1 + n_tics
+
+    breakpoints[0][2] = round(d_total * 0.1,1)#first row, third val
+
+    for i in range(1,48001):
+        AS=i*0.01
+
+        spd_multi = 1 + AS / 100
+        inc = spd_multi * 0.09999999976
+        n_tics = math.ceil(Windup / inc)
+        first_hit = inc * n_tics
+        cooldown_tics = max(1, math.ceil((BaseD - first_hit) / inc))
+        total_t = round((n_tics + cooldown_tics + 1) * 0.1,1)
+
+        gap = max(1, math.ceil((Windup - d_reset) / inc))
+        t2 = d_reset + gap * inc
+        d_cool = max(1, math.ceil((BaseD - t2) / inc))
+        n_tics = math.ceil(Windup / inc)  # re-evaluated
+        d_total = round((gap + d_cool + 1 + n_tics) * 0.1,1)
+
+        if total_t < breakpoints[-1][1] or d_total < breakpoints[-1][2]:
+            breakpoints.append([round(AS,2), total_t, d_total])
+
+    return breakpoints
+
+
+def manual_lookup(x_val, dataset):
+    # search function
+    active_row = dataset[0]  # default to first row
+    for row in dataset:
+        if row[0] <= x_val:
+            active_row = row
+        else:
+            break  # Stop once we pass x_val
+    return active_row[1], active_row[2]  # Returns (val1, val2)
+
+def combine_breakpoints(IB,SB):
+    # get all AS breakpoints
+    all_AS = set()
+    for row in IB:
+        all_AS.add(row[0])
+    for row in SB:
+        all_AS.add(row[0])    
+    all_AS = sorted(list(all_AS))
+
+    # initialise combined
+    CB=[]
+    choice=[]
+    single_speed=2
+    double_speed=2
+
+    for AS in all_AS:
+        item_single, item_double = manual_lookup(AS,IB)
+        skin_single, skin_double = manual_lookup(AS,SB)
+
+        if item_single<single_speed or item_double<double_speed or skin_double<double_speed:
+            if item_double < skin_double:
+                CB.append([AS, item_single, item_double])
+                choice.append("Item")
+                double_speed=item_double
+            elif item_double > skin_double:
+                CB.append([AS, skin_single, skin_double])
+                choice.append("Skin")
+                double_speed=skin_double
+            else:
+                CB.append([AS,item_single,item_double])
+                choice.append("equal")
+                double_speed=item_double
+            single_speed=item_single
+
+    return CB, choice
+
+
+def get_dp_config(val):
+  abs_val = abs(val)
+  if abs_val >= 100:
+    return 0
+  elif abs_val >= 10:
+    return 1
+  else:
+    return 2
+
+def synced_stat_input(label, key, max_val):
+  slider_key = f"{key}_slider"
+  num_key = f"{key}_num"
+
+  # 1. Initialize session state values as strict floats
+  if key not in st.session_state:
+    st.session_state[key] = 0.0
+  if slider_key not in st.session_state:
+    st.session_state[slider_key] = float(st.session_state[key])
+  if num_key not in st.session_state:
+    st.session_state[num_key] = float(st.session_state[key])
+
+  # Ensure current_val is a float
+  current_val = float(st.session_state[key])
+  f_max_val = float(max_val)
+
+  # Clamp if dynamic bounds shift
+  if current_val > f_max_val:
+    current_val = f_max_val
+
+  # Apply in-game precision rounding via get_dp_config
+  decimals = get_dp_config(current_val)
+  current_val = float(round(current_val, decimals))
+
+  # Update states strictly as floats
+  st.session_state[key] = current_val
+  st.session_state[slider_key] = current_val
+  st.session_state[num_key] = current_val
+
+  # Force step_size to be a float (1.0, 0.1, or 0.01) rather than an int (1)
+  step_size = float(10 ** (-decimals))
+
+  # 2. Bidirectional sync callbacks with type-safe rounding
+  def sync_from_slider():
+    val = float(st.session_state[slider_key])
+    dec = get_dp_config(val)
+    val = float(round(val, dec))
+    st.session_state[slider_key] = val
+    st.session_state[num_key] = val
+    st.session_state[key] = val
+
+  def sync_from_number():
+    val = float(st.session_state[num_key])
+    dec = get_dp_config(val)
+    val = float(round(val, dec))
+    st.session_state[num_key] = val
+    st.session_state[slider_key] = val
+    st.session_state[key] = val
+
+  # 3. Render UI Row
+  st.markdown(f"**{label}**")
+  col_slider, col_num = st.columns([3, 1], gap="small", wrap=False)
+
+  with col_slider:
+    st.slider(
+        f"{label} Slider",
+        min_value=0.0,
+        max_value=f_max_val,
+        step=0.01,
+        key=slider_key,
+        format="%.2f",
+        on_change=sync_from_slider,
+        label_visibility="collapsed",
+    )
+
+  with col_num:
+    st.number_input(
+        f"{label} Number",
+        min_value=0.0,
+        max_value=f_max_val,
+        step=step_size,  # Guaranteed to be float (e.g. 1.0, 0.1, 0.01)
+        format="%.2f",
+        key=num_key,
+        on_change=sync_from_number,
+        label_visibility="collapsed",
+    )
+
+  return st.session_state[key]
+
+
+
+
+
+
+
+if clicked:
+    with st.spinner("Finding highest DPS build...", show_time=True):
+        item_breakpoints = calculate_breakpoints(item_windup)
+
+        if skin_q !="None":
+            skin_breakpoints = calculate_breakpoints(skin_windup)
+            final_breakpoints, wearing = combine_breakpoints(item_breakpoints,skin_breakpoints)
+        else:
+            final_breakpoints = item_breakpoints
+            wearing = [] 
+
+
+        if fairy_choice == "Mira":
+            SubN, SubV = best_substats_Mira(final_breakpoints, N_ls, melee_bad)
+        elif fairy_choice == "Tira":
+            SubN, SubV = best_substats_Tira(final_breakpoints, N_ls, melee_bad)
+        elif fairy_choice == "Lora":
+            SubN, SubV = best_substats_Lora(final_breakpoints, N_ls, melee_bad)
+
+    st.session_state.final_breakpoints = final_breakpoints
+    st.session_state.wearing = wearing
+    st.session_state.SubN = SubN
+    st.session_state.SubV = SubV
+
+if st.session_state.clicked:
+
+    st.success("Done!") 
+
+    final_breakpoints = st.session_state.final_breakpoints
+    wearing = st.session_state.wearing
+    SubN = st.session_state.SubN
+    SubV = st.session_state.SubV
+
+    target_perfection = 0.84
+    perfection_col = SubV[:, 0]
+
+    # 1. Look for an exact match for 0.84
+    match_indices = np.where(np.isclose(perfection_col, target_perfection))[0]
+
+    if len(match_indices) > 0:
+    # Exact 84% build exists! Grab its row index.
+        row_idx = match_indices[0]
+        ideal_build = {
+            "crit_chance": float(SubV[row_idx, 1]),
+            "crit_damage": float(SubV[row_idx, 2]),
+            "damage": float(SubV[row_idx, 3]),
+            "ranged_damage": float(SubV[row_idx, 4]),
+            "double_stat": float(SubV[row_idx, 5]),
+            "attack_speed": float(SubV[row_idx, 6]),
+        }
+        optimal_dps = float(SubV[row_idx, 7])
+    else:
+        # Fallback: Find the highest available perfection tier that is <= 0.84
+        valid_indices = np.where(perfection_col <= target_perfection)[0]
+        if len(valid_indices) > 0:
+            row_idx = valid_indices[-1]  # The closest tier right below 84%
+        else:
+            row_idx = 0  # Absolute fallback
+        ideal_build = {
+            "crit_chance": float(SubN[row_idx, 1] * target_perfection * 12), 
+            "crit_damage": float(SubN[row_idx, 2] * target_perfection * 80),
+            "damage": float(SubN[row_idx, 3] * target_perfection * 15),
+            "ranged_damage": float(SubV[row_idx, 4] * target_perfection / SubV[row_idx, 0]),
+            "double_stat": float(SubN[row_idx, 5] * target_perfection * 20),
+            "attack_speed": float(SubN[row_idx, 6] * target_perfection * 40),
+        }
+        if fairy_choice=="Lora":
+            ideal_build["double_stat"] = math.floor(ideal_build["double_stat"]/10)*10
+        optimal_dps = float(SubV[row_idx, 7])
+        ### fucking fix this section 
+    if fairy_choice == "Tira":
+      ideal_build["Lifesteal"] = N_ls *  target_perfection * 20
+    elif fairy_choice == "Mira":
+      ideal_build["Lifesteal"] = math.floor(N_ls *  target_perfection * 15/5) * 6.86
+    elif fairy_choice == "Lora":
+      ideal_build["Lifesteal"] = float(SubN[row_idx, 5] * target_perfection * 20)
+
+
+    for key, default_val in ideal_build.items():
+        if key not in st.session_state:
+            st.session_state[key] = float(default_val)
+            st.session_state[f"{key}_slider"] = float(default_val)
+            st.session_state[f"{key}_num"] = float(default_val) 
+
+    df = pd.DataFrame(final_breakpoints,columns=["Attack Speed", "Single Attack cycle", "Double Attack cycle"]) 
+    if skin_q != "None":
+        df["Applied Skin"] = wearing 
+
+    col_names = ['% Perf', 'Crit %', 'Crit Dmg', 'Damage', melee_bad, 'Double', 'Speed']
+
+    combined_df = pd.DataFrame()
+    combined_df['% Perf'] = SubN[:, 0]
+
+    # Loop through columns 1 to 5 to combine raw and scaled values
+    for i, col_name in enumerate(col_names[1:], start=1):
+        raw_vals = SubN[:, i]
+        scaled_vals = SubV[:, i]
+
+    # Combine them into a "Raw / Scaled" string format
+    # (Using int() on raw values since tiers are whole numbers, and .1f for scaled)
+        combined_df[col_name] = [
+            " " if int(s) == 0 else f"{int(r)} ({s:.1f}%)" 
+            for r, s in zip(raw_vals, scaled_vals)
+        ]
+
+    st.divider()
+    st.subheader("Results")
+    st.write("This is optimising for the highest DPS, which sometimes lowers speed for bigger hits. This has the trade-off of hampering survivability if the enemy can hit you multiple times between your lifesteal activating. \n\nHere are the number of slots that should be given to each substat if the required level of perfection is reached, plus the raw substat value:")
+    st.dataframe(
+        combined_df, 
+        width="stretch", 
+        height="content", 
+        hide_index=True
+    )
+
+    st.write("Below we look at the PvP capabilities of these builds. \n\nNote: standard health is 8x damage, with a 5x multiplier in PvP. Pet typing and equipped items levels can change this distribution. These percentages assume health is the standard 40x base damage before modifiers.") 
+
+    col_names = ["% Perf", "Speed", "APS", "DPS", "Lifesteal", "Regen/s", "Regen/hit"] 
+    second_df = pd.DataFrame()
+    second_df['% Perf'] = SubN[:, 0]
+
+    workable_breakpoints = np.array(final_breakpoints)
+    spd_str=[]
+    aps=[] 
+    lifesteal=[]
+    regenH=[] 
+    regenS=[] 
+
+    for i in range(len(SubV)):
+        spd=SubV[i,6]
+        B=workable_breakpoints[:,0]<spd
+        C=workable_breakpoints[B,1:3]
+
+        spd_str.append(f"{spd:.0f}% ({C[-1,0]:.1f}s / {C[-1,1]:.1f}s)")
+        aps.append((1-SubV[i,5]/100)/C[-1,0] + 0.02*SubV[i,5]/C[-1,1])
+
+
+        if fairy_choice=="Tira":
+            lifestealV=SubV[i,0]*20*N_ls
+        elif fairy_choice=="Mira":
+            lifestealV = math.floor(SubV[i,0]*N_ls*15/5)*6.86
+        elif fairy_choice=="Lora":
+            lifestealV = SubV[i,0]*20*SubN[i,5]
+        lifesteal.append(lifestealV)
+
+        regenH.append((lifesteal[i]*SubV[i,7]/aps[i])/40)
+        regenS.append(lifesteal[i]*SubV[i,7]/40)
+
+
+
+
+
+    second_df['Speed'] = spd_str
+    second_df['APS'] = aps
+    second_df['DPS'] = SubV[:,7]
+    second_df['Lifesteal'] = lifesteal 
+    second_df['Regen/s'] = regenS
+    second_df['Regen/hit'] = regenH
+
+
+
+
+    st.dataframe(
+        second_df.style.format({
+        '% Perf': '{:.2f}',
+        'APS': '{:.2f}',
+        'DPS': '{:.2f}',
+        'Lifesteal': '{:.1f}%',
+        'Regen/s': '{:.2f}%',
+        'Regen/hit': '{:.2f}%'
+    }),  
+        width="stretch", 
+        height="content", 
+        hide_index=True
+    )
+
+    st.markdown("### SANDBOX / Compare Your Current Build")
+    st.write("Do you want to compare a build? Either slide values or enter your substats below:")
+
+
+    damage_max = 270.0 if fairy_choice == "Damage" else 180.0
+    type_damage_max = 600.0 if melee_bad == "Melee" else 180.0
+
+
+    crit_chance = synced_stat_input("Crit Chance", "crit_chance", max_val=100.0)
+
+    crit_damage = synced_stat_input("Crit Damage", "crit_damage", max_val=960.0)
+
+    damage = synced_stat_input("Damage", "damage", max_val=damage_max)
+
+    type_damage = synced_stat_input(f"{melee_bad} Damage", "ranged_damage", max_val=type_damage_max)
+
+    double_chance = synced_stat_input("Double Chance", "double_stat", max_val=100.0)
+
+    attack_speed = synced_stat_input("Attack Speed", "attack_speed", max_val=480.0)
+
+    lifesteal = synced_stat_input("Lifesteal", "Lifesteal", max_val=240.0)
+
+  # --- Optional Boxes Below ---
+    single_hit_damage = st.number_input(
+        "Single hit damage in-game (Optional)",
+        value=0.0,
+        help="Enter your observed in-game damage to get your exact DPS."
+    ) 
+    user_health = st.number_input(
+        "Health in-game (Optional)",
+        value=0.0,
+        help="Enter your observed in-game health to get your exact regen."
+    ) 
+
+    cc_dp = get_dp_config(crit_chance)
+    cd_dp = get_dp_config(crit_damage) 
+    dmg_dp = get_dp_config(damage) 
+    t_dmg_dp = get_dp_config(type_damage) 
+    dc_dp = get_dp_config(double_chance) 
+    as_dp = get_dp_config(attack_speed)
+
+    if attack_speed>0:
+        user_B = workable_breakpoints[:,0]<attack_speed
+        user_C = workable_breakpoints[user_B,1:3]
+        user_single = user_C[-1,0]
+        user_double = user_C[-1,1]
+    else:
+        user_single = workable_breakpoints[0,1]
+        user_double = workable_breakpoints[0,2] 
+    user_APS=(1-double_chance/100)/user_single + (2*double_chance/100)/user_double
+
+    crit_hit_dmg = (crit_damage + 120)/100
+    cchdmg_dp = get_dp_config(crit_hit_dmg) 
+    crit_multi = crit_chance/100 * crit_hit_dmg + 1 - crit_chance/100 
+
+    user_DPS_multi = crit_multi * (1+damage/100) * (1+type_damage/100) * user_APS 
+
+    writeup = f"With an attack speed of {attack_speed:.{as_dp}f}%, your build's single attack cycle is {user_single:.1f}s and"
+
+    if double_chance > 0:
+        writeup += f" your double attack cycle will take {user_double:.1f}s. With your double chance at {double_chance:.{dc_dp}f}%"
+
+    writeup += f" your average number of attacks per second will be {user_APS:.2f}."
+
+    st.write(writeup) 
+
+    if crit_chance > 0:
+        writeup2 = f"Your crit hits will be {crit_hit_dmg:.2f}".rstrip("0").rstrip(".")
+        writeup2 += f"× your "
+        if single_hit_damage>0:
+            crits = single_hit_damage*crit_hit_dmg
+            crits_dp = get_dp_config(crits) 
+            writeup2 += f"{single_hit_damage:g}dmg regular hits, dealing {crits:.{crits_dp}f} damage."
+
+    base_dmg = single_hit_damage / (1+damage/100) / (1+type_damage/100) 
+    if single_hit_damage>0 and (damage>0 or type_damage>0):
+        base_dmg_dp = get_dp_config(base_dmg) 
+        writeup3 = f"Your damage multipliers mean your build's base damage is {base_dmg:.{base_dmg_dp}f}dmg."
+        st.write(writeup3)
+
+
+    writeup4 = "Your build's specific DPS multiplier is **" 
+    metric1 = f"{user_DPS_multi:.2f}".rstrip("0").rstrip(".")
+    delta1 = 100*(user_DPS_multi / optimal_dps - 1)
+    writeup4 += metric1
+    if abs(delta1) < 0.01:
+        delta1=0
+    else:
+        writeup4 += f", a change of {delta1:.2g}% compared to the 84% perfect build"
+
+    if single_hit_damage > 0:
+        user_dps = base_dmg * user_DPS_multi
+        user_dps_dp = get_dp_config(user_dps) 
+        writeup4 += f"**, and your in-game DPS will be {user_dps:.{user_dps_dp}f}"
+    else:
+        writeup4 +="**." 
+
+    st.write(writeup4)
+
+
+    if N_ls > 0:
+        if user_health == 0 or single_hit_damage == 0:
+            build_regen_s = lifesteal * user_DPS_multi / 40
+            build_regen_h = build_regen_s / user_APS
+            writeup6 = f"Against PvP opponents, your lifesteal will regenerate {build_regen_s:.1f}% of your health per second,"
+            writeup6 += f" with the average hit recovering {build_regen_h:.1f}% of your health."
+
+            if fairy_choice == "Damage":
+                writeup6 += "With Tira, your health is boosted, so you will receive a lower % of your health in recovery from lifesteal. If you enter your in-game values for damage and health we can calculate exact percentages for recovery."
+
+        else:
+            recovery_s = lifesteal * user_dps / (user_health * 5)
+            recovery_h = recovery_s / user_APS
+            writeup6 = f"With your in-game values of damage and health, you should recover {recovery_s:.1f}% of your health per second in PvP, with the average hit recovering {recovery_h:.1f}% health."
+
+
+        st.write(writeup6)
+
+
+
+
+
+
+
+
+
+
+    st.metric(label="DPS", value=metric1, delta=f"{delta1:.2g}%", border=True)
+
+
+
+    st.divider()
+    st.write("Here is the full breakpoint table for your build:")
+    st.dataframe(df, width="stretch", height="content", hide_index=True)
+
+
+
+st.divider()
+
+st.markdown(
+    """
+    <div style="text-align: center; color: #888888; font-size: 0.85rem;">
+        Special thanks and credit to the community tools that inspired and aided this project:<br>
+        <a href="https://1vcian.me/fm/" target="_blank" style="color: #888888; text-decoration: underline;">1vcian's FM Tool</a> 
+        &nbsp;|&nbsp; 
+        <a href="https://uncledanny.github.io/ForgeMasterTools/" target="_blank" style="color: #888888; text-decoration: underline;">UncleDanny's Forge Master Tool</a>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+
+print(st.session_state.clicked, flush=True) 
+
+
+
