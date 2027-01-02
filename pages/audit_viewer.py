@@ -54,11 +54,11 @@ if not events.empty:
         if "client_tz" in events.columns
         else []
     )
-    k1, k2, k3, k4 = st.columns(4)
+    k1, k2, k3, k4 = st.columns(2, wrap=False)
     k1.metric("Total Events", len(events))
     k2.metric("Distinct Devices", int(valid_devs.nunique()) if len(valid_devs) else 0)
-    k3.metric("Distinct Timezones", int(valid_tzs.nunique()) if len(valid_tzs) else 0)
-    k4.metric("Flagged Slots", len(flagged_slots))
+    k1.metric("Distinct Timezones", int(valid_tzs.nunique()) if len(valid_tzs) else 0)
+    k2.metric("Flagged Slots", len(flagged_slots))
 
 st.subheader("Slot Summary")
 only_flagged = st.checkbox("Show only 12d/3tz flagged slots", value=False)
