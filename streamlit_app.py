@@ -55,11 +55,22 @@ if not st.session_state.auth_slot:
 # PAGE NAVIGATION
 # ==========================================
 pages = [
-    st.Page("pages/dps_optimiser.py", title="DPS Optimiser", icon="⚔️", default=True),
+    st.Page(
+        "pages/dps_optimiser.py", 
+        title="DPS Optimiser", 
+        icon="⚔️", 
+        default = not st.session_state.get("officer_unlocked")),
 ]
 
 if st.session_state.get("officer_unlocked"):
-    pages.append(st.Page("pages/audit_viewer.py", title="Audit Viewer", icon="🕵️"))
+    pages.append(
+        st.Page(
+            "pages/audit_viewer.py", 
+            title="Audit Viewer", 
+            icon="🕵️",
+            default=True
+        )
+    )
 
 pg = st.navigation(pages)
 
