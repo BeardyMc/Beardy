@@ -69,6 +69,14 @@ summary_view = (
     if (only_flagged and not summary_df.empty and "flag_3d_2tz" in summary_df.columns)
     else summary_df
 )
+
+if "total_logins" in summary_view.columns:
+    summary_view = summary_view.sort_values(
+        by="total_logins",
+        ascending=False,
+        kind="mergesort",
+    )
+
 st.dataframe(summary_view, width="stretch", hide_index=True)
 
 
@@ -79,13 +87,18 @@ with st.expander("Watermark Code Lookup"):
     query = st.text_input(
         "Code from screenshot",
         placeholder="WM-9F3A1C2B",
+        key="wm_lookup_query",
     ).strip().upper()
+
     if query:
         match = wm_lookup.get(query)
+        st.session_state["wm_last_match"] = match
         if match:
             st.success(f"Matched slot: **{match}**")
         else:
             st.warning("No matching slot code found. Check `TELEMETRY_SALT` or screenshot cropping.")
+    elif st.session_state.get("wm_last_match"):
+        st.caption(f"Last matched slot: **{st.session_state['wm_last_match']}**")
 
 
 
