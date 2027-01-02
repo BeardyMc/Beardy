@@ -11,18 +11,6 @@ if "auth_slot" not in st.session_state or not st.session_state.auth_slot:
 if "officer_unlocked" not in st.session_state:
     st.session_state.officer_unlocked = False
 
-if not st.session_state.officer_unlocked:
-    with st.form("officer_auth_form", clear_on_submit=True):
-        admin_pwd = st.text_input("Officer password", type="password")
-        if st.form_submit_button("Unlock Audit Viewer"):
-            expected = st.secrets.get("password_admin", "")
-            if expected and hmac.compare_digest(admin_pwd, expected):
-                st.session_state.officer_unlocked = True
-                st.rerun()
-            else:
-                st.error("Invalid officer password.")
-    st.stop()
-
 col_lock, col_refresh = st.columns([1, 1], wrap=False)
 with col_lock:
     if st.button("Lock Officer View"):
