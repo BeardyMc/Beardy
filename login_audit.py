@@ -224,7 +224,7 @@ def build_slot_summary(events_df: pd.DataFrame) -> pd.DataFrame:
             "max_1h_burst": 0,
             "timezones": "",
             "device_mix": "",
-            "flag_12d_3tz": False,
+            "flag_3d_2tz": False,
             "last_seen_utc": pd.NaT,
             "is_honeypot": [lbl == CANARY_SLOT for lbl in all_labels],
         })
@@ -269,12 +269,12 @@ def build_slot_summary(events_df: pd.DataFrame) -> pd.DataFrame:
             "max_1h_burst": int(max_burst),
             "timezones": tz_list,
             "device_mix": device_mix,
-            "flag_12d_3tz": bool(distinct_devices >= 12 and distinct_tzs >= 3),
+            "flag_3d_2tz": bool(distinct_devices >= 3 and distinct_tzs >= 2),
             "last_seen_utc": last_seen,
             "is_honeypot": label == CANARY_SLOT,
         })
 
     return pd.DataFrame(rows).sort_values(
-        ["is_honeypot", "flag_12d_3tz", "distinct_devices", "distinct_tzs", "max_1h_burst", "total_logins"],
+        ["is_honeypot", "flag_3d_2tz", "distinct_devices", "distinct_tzs", "max_1h_burst", "total_logins"],
         ascending=[False, False, False, False, False, False],
     )
