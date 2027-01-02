@@ -7,6 +7,24 @@ import streamlit as st
 CANARY_SLOT = "canary_51"
 ADMIN_SLOT = "admin"
 
+AUDIT_COLUMNS = [
+    "id",
+    "slot_label",
+    "is_honeypot",
+    "logged_at",
+    "event_type",
+    "client_tz",
+    "tz_offset_min",
+    "locale",
+    "device_type",
+    "os_family",
+    "browser_family",
+    "viewport_bucket",
+    "device_hash",
+    "session_id",
+    "page_name",
+]
+
 
 @st.cache_resource
 def get_audit_conn():
@@ -19,7 +37,18 @@ def get_audit_conn():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             slot_label TEXT NOT NULL,
             is_honeypot INTEGER NOT NULL DEFAULT 0,
-            logged_at TEXT NOT NULL
+            logged_at TEXT NOT NULL,
+            event_type TEXT NOT NULL DEFAULT 'login_ok',
+            client_tz TEXT,
+            tz_offset_min INTEGER,
+            locale TEXT,
+            device_type TEXT,
+            os_family TEXT,
+            browser_family TEXT,
+            viewport_bucket TEXT,
+            device_hash TEXT,
+            session_id TEXT,
+            page_name TEXT
         )
     """)
     conn.execute("""
@@ -58,17 +87,48 @@ def record_login_event(
     *,
     is_admin: bool = False,
     log_admin: bool = False,
+    event_type: str = "login_ok",
+    telemetry: dict | None = None,
+    page_name: str | None = None,
 ) -> None:
     if is_admin and not log_admin:
         return
+
     conn = get_audit_conn()
+    t = telemetry or {}
     now_utc = datetime.now(timezone.utc).isoformat()
+    dev_prefix = (t.get("device_hash") or "nosid")[:8]
+    session_id = st.session_state.setdefault(
+        "anon_session_id",
+        f"{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}-{dev_prefix}",
+    )
+
     conn.execute(
         """
-        INSERT INTO password_login_events (slot_label, is_honeypot, logged_at)
-        VALUES (?, ?, ?)
+        INSERT INTO password_login_events (
+            slot_label, is_honeypot, logged_at, event_type,
+            client_tz, tz_offset_min, locale, device_type,
+            os_family, browser_family, viewport_bucket,
+            device_hash, session_id, page_name
+        )
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
-        (slot_label, 1 if is_honeypot else 0, now_utc),
+        (
+            slot_label,
+            1 if is_honeypot else 0,
+            now_utc,
+            event_type,
+            t.get("client_tz"),
+            t.get("tz_offset_min"),
+            t.get("locale"),
+            t.get("device_type"),
+            t.get("os_family"),
+            t.get("browser_family"),
+            t.get("viewport_bucket"),
+            t.get("device_hash"),
+            session_id,
+            page_name,
+        ),
     )
     conn.commit()
     st.cache_data.clear()
@@ -77,9 +137,10 @@ def record_login_event(
 @st.cache_data(ttl=15)
 def load_login_events(limit: int = 5000) -> pd.DataFrame:
     conn = get_audit_conn()
+    cols_sql = ", ".join(AUDIT_COLUMNS)
     cur = conn.execute(
-        """
-        SELECT id, slot_label, is_honeypot, logged_at
+        f"""
+        SELECT {cols_sql}
         FROM password_login_events
         ORDER BY id DESC
         LIMIT ?
@@ -88,8 +149,11 @@ def load_login_events(limit: int = 5000) -> pd.DataFrame:
     )
     rows = cur.fetchall()
     if not rows:
-        return pd.DataFrame(columns=["id", "slot_label", "is_honeypot", "logged_at"])
-    df = pd.DataFrame(rows, columns=["id", "slot_label", "is_honeypot", "logged_at"])
+        df = pd.DataFrame(columns=AUDIT_COLUMNS)
+        df["logged_at_dt"] = pd.Series(dtype="datetime64[ns, UTC]")
+        return df
+
+    df = pd.DataFrame(rows, columns=AUDIT_COLUMNS)
     df["logged_at_dt"] = pd.to_datetime(df["logged_at"], utc=True, errors="coerce")
     return df
 
@@ -100,8 +164,13 @@ def build_slot_summary(events_df: pd.DataFrame) -> pd.DataFrame:
         return pd.DataFrame({
             "slot_label": all_labels,
             "total_logins": 0,
+            "distinct_devices": 0,
+            "distinct_tzs": 0,
             "active_days": 0,
             "max_1h_burst": 0,
+            "timezones": "",
+            "device_mix": "",
+            "flag_12d_3tz": False,
             "last_seen_utc": pd.NaT,
             "is_honeypot": [lbl == CANARY_SLOT for lbl in all_labels],
         })
@@ -124,16 +193,34 @@ def build_slot_summary(events_df: pd.DataFrame) -> pd.DataFrame:
             last_seen = times.max()
             active_days = times.dt.date.nunique()
 
+        valid_devs = sub["device_hash"].dropna()
+        distinct_devices = int(valid_devs.nunique()) if not valid_devs.empty else 0
+
+        valid_tzs = sub["client_tz"].dropna()
+        valid_tzs = valid_tzs[~valid_tzs.isin(["unknown", "invalid", ""])]
+        distinct_tzs = int(valid_tzs.nunique()) if not valid_tzs.empty else 0
+        tz_list = ", ".join(sorted(valid_tzs.unique().tolist())[:5])
+
+        dev_types = sub["device_type"].dropna()
+        device_mix = ", ".join(
+            f"{k} x{v}" for k, v in dev_types.value_counts().items()
+        ) if not dev_types.empty else ""
+
         rows.append({
             "slot_label": label,
             "total_logins": int(len(sub)),
+            "distinct_devices": distinct_devices,
+            "distinct_tzs": distinct_tzs,
             "active_days": int(active_days),
             "max_1h_burst": int(max_burst),
+            "timezones": tz_list,
+            "device_mix": device_mix,
+            "flag_12d_3tz": bool(distinct_devices >= 12 and distinct_tzs >= 3),
             "last_seen_utc": last_seen,
             "is_honeypot": label == CANARY_SLOT,
         })
 
     return pd.DataFrame(rows).sort_values(
-        ["is_honeypot", "max_1h_burst", "total_logins"],
-        ascending=[False, False, False],
+        ["is_honeypot", "flag_12d_3tz", "distinct_devices", "distinct_tzs", "max_1h_burst", "total_logins"],
+        ascending=[False, False, False, False, False, False],
     )
