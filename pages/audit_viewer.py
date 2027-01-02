@@ -64,7 +64,7 @@ st.subheader("Slot Summary")
 only_flagged = st.checkbox("Show only 3d/2tz flagged slots", value=False)
 summary_view = (
     summary_df[summary_df["flag_3d_2tz"]]
-    if (only_flagged and not summary_df.empty and "flag_12d_3tz" in summary_df.columns)
+    if (only_flagged and not summary_df.empty and "flag_3d_2tz" in summary_df.columns)
     else summary_df
 )
 st.dataframe(summary_view, width="stretch", hide_index=True)
