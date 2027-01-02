@@ -14,6 +14,9 @@ from login_audit import (
     verify_access_code,
 )
 
+# ==========================================
+# PASSWORD GATE
+# ========================================== 
 if "auth_slot" not in st.session_state:
     st.session_state.auth_slot = None
     st.session_state.auth_is_canary = False
@@ -22,15 +25,17 @@ if not st.session_state.auth_slot:
     with st.form("clan_login_form", clear_on_submit=True):
         code = st.text_input("Enter clan access code", type="password")
         if st.form_submit_button("Unlock"):
-            ok, slot, is_canary = verify_access_code(code)
+            ok, slot, is_canary, is_admin = verify_access_code(code)
             if ok:
                 st.session_state.auth_slot = slot
                 st.session_state.auth_is_canary = is_canary
+                st.session_state.officer_unlocked = is_admin
                 record_login_event(slot, is_honeypot=is_canary)
                 st.rerun()
             else:
                 st.error("Invalid access code.")
     st.stop()
+
 # ==========================================
 # PAGE NAVIGATION
 # ==========================================
