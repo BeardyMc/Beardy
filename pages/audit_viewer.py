@@ -74,31 +74,20 @@ if events.empty:
     st.info("No audit events recorded yet.")
     st.stop()
 
-f1, f2, f3, f4 = st.columns(4)
-with f1:
-    slot_options = ["All"] + sorted(events["slot_label"].dropna().unique().tolist())
-    selected_slot = st.selectbox("Slot", slot_options)
-with f2:
-    event_options = ["All"] + sorted(events["event_type"].dropna().unique().tolist())
-    selected_event = st.selectbox("Event type", event_options)
-with f3:
-    tz_options = ["All"] + sorted(events["client_tz"].dropna().unique().tolist())
-    selected_tz = st.selectbox("Timezone", tz_options)
-with f4:
-    device_filter = st.text_input("Device hash contains", placeholder="e.g. a1b2c3d4")
+
+slot_options = ["All"] + sorted(events["slot_label"].dropna().unique().tolist())
+selected_slot = st.selectbox("Slot", slot_options)
+
+tz_options = ["All"] + sorted(events["client_tz"].dropna().unique().tolist())
+selected_tz = st.selectbox("Timezone", tz_options)
+
 
 view_df = events.copy()
 if selected_slot != "All":
     view_df = view_df[view_df["slot_label"] == selected_slot]
-if selected_event != "All":
-    view_df = view_df[view_df["event_type"] == selected_event]
+
 if selected_tz != "All":
     view_df = view_df[view_df["client_tz"] == selected_tz]
-if device_filter.strip():
-    needle = device_filter.strip().lower()
-    view_df = view_df[
-        view_df["device_hash"].fillna("").str.lower().str.contains(needle, regex=False)
-    ]
 
 display_cols = [
     "id",
