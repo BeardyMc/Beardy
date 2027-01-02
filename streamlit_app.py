@@ -14,6 +14,7 @@ from login_audit import (
     verify_access_code,
 )
 from telemetry_client import capture_client_telemetry
+from watermark import render_slot_watermark
 
 
 # ==========================================
@@ -75,4 +76,8 @@ if st.session_state.get("officer_unlocked"):
 pg = st.navigation(pages)
 
 pg.run()
+
+
+if not st.session_state.get("officer_unlocked"):
+    render_slot_watermark(st.session_state.auth_slot, opacity=0.055)
 
