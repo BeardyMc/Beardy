@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+  <body>
+    <script>
+      (function () {
+        const KEY = "beardy_anon_device_id";
+        let devId = "";
+        try {
+          devId = localStorage.getItem(KEY) || "";
+          if (!devId) {
+            devId =
+              (crypto.randomUUID && crypto.randomUUID()) ||
+              String(Math.random()).slice(2) + "-" + Date.now();
+            localStorage.setItem(KEY, devId);
+          }
+        } catch (e) {
+          devId = "no_storage";
+        }
+
+        const intl = Intl.DateTimeFormat().resolvedOptions();
+        const w = window.innerWidth || 0;
+        const h = window.innerHeight || 0;
+
+        const payload = {
+          dev_id: String(devId).slice(0, 64),
+          tz: String(intl.timeZone || "").slice(0, 64),
+          offset: -new Date().getTimezoneOffset(),
+          locale: String(navigator.language || "").slice(0, 16),
+          ua: String(navigator.userAgent || "").slice(0, 240),
+          viewport: `${Math.round(w / 100) * 100}x${Math.round(h / 100) * 100}`,
+        };
+
+        window.parent.postMessage(
+          { isStreamlitMessage: true, type: "streamlit:componentReady", apiVersion: 1 },
+          "*"
+        );
+        window.parent.postMessage(
+          {
+            isStreamlitMessage: true,
+            type: "streamlit:setComponentValue",
+            value: payload,
+            dataType: "json",
+          },
+          "*"
+        );
+      })();
+    </script>
+  </body>
+</html>
