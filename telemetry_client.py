@@ -87,7 +87,15 @@ def _sanitize_telemetry(payload: dict | None) -> dict:
 
     raw_locale = data.get("locale") or fallback_locale or ""
     locale = re.sub(r"[^A-Za-z-]", "", str(raw_locale))[:16] or None
-    viewport = re.sub(r"[^0-9x]", "", str(data.get("viewport") or ""))[:15] or None
+
+    raw_viewport = data.get("viewport")
+    viewport = (
+        None
+        if raw_viewport in (None, "", "0x0")
+        else (re.sub(r"[^0-9x]", "", str(raw_viewport))[:15] or None)
+    )
+    if viewport == "0x0":
+        viewport = None
 
     ua = str(data.get("ua") or fallback_ua or "")
     device_type, os_family, browser_family = _parse_ua(ua)
@@ -109,6 +117,7 @@ def _sanitize_telemetry(payload: dict | None) -> dict:
         "viewport_bucket": viewport,
         "device_hash": device_hash,
     }
+
 
 
 def capture_client_telemetry() -> dict:
