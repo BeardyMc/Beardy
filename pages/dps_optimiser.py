@@ -253,59 +253,13 @@ def best_substats_Lora(timings, N_ls, melee_q):
 
 st.title("Beardy's Forge Master DPS Optimiser")
 
+if "auth_slot" not in st.session_state or not st.session_state.auth_slot:
+    st.warning("Please unlock the app first.")
+    st.stop()
 
 
 
-########
-########
-## add turso stuff here
-########
-########
-########
-
-
-
-
-
-  # Render login screen if not authenticated yet
-  if (
-      "password_correct" not in st.session_state
-      or not st.session_state["password_correct"]
-  ):
-    st.subheader("🔒 Restricted Access")
-    st.write(
-        "This is not a widely shared tool yet, please enter a valid password"
-        " to continue."
-    )
-
-    # Show an error message only if they've already tried and failed
-    if (
-        "password_correct" in st.session_state
-        and not st.session_state["password_correct"]
-    ):
-      st.error("😕 Password incorrect")
-
-    st.text_input(
-        "Password",
-        type="password",
-        on_change=password_entered,
-        key="password_input",
-    )
-    return False
-
-  return True
-
-
-
-
-
-# 3. Halt the app right here if the user hasn't logged in yet
-if not check_password():
-  st.stop()
-
-
-
-# 4. Pull timings from github file
+# Pull timings from github file
 TIMINGS_PATH = Path(__file__).with_name("data") / "timings.json"
 
 @st.cache_data
