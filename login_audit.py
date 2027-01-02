@@ -5,6 +5,7 @@ import pandas as pd
 import streamlit as st
 
 CANARY_SLOT = "canary_51"
+ADMIN_SLOT = "admin"
 
 
 @st.cache_resource
@@ -35,17 +36,31 @@ def _slot_map() -> dict[str, str]:
     return {str(code): str(label) for label, code in slots.items() if code}
 
 
-def verify_access_code(entered_code: str) -> tuple[bool, str | None, bool]:
-    """Returns (is_valid, slot_label, is_honeypot)."""
+def verify_access_code(entered_code: str) -> tuple[bool, str | None, bool, bool]:
+    """Returns (is_valid, slot_label, is_honeypot, is_admin)."""
     if not entered_code:
-        return False, None, False
+        return False, None, False, False
+
+    admin_pwd = str(st.secrets.get("admin_password", "") or "")
+    if admin_pwd and hmac.compare_digest(entered_code, admin_pwd):
+        return True, ADMIN_SLOT, False, True
+
     for secret_code, label in _slot_map().items():
         if hmac.compare_digest(entered_code, secret_code):
-            return True, label, label == CANARY_SLOT
-    return False, None, False
+            return True, label, label == CANARY_SLOT, False
+
+    return False, None, False, False
 
 
-def record_login_event(slot_label: str, is_honeypot: bool = False) -> None:
+def record_login_event(
+    slot_label: str,
+    is_honeypot: bool = False,
+    *,
+    is_admin: bool = False,
+    log_admin: bool = False,
+) -> None:
+    if is_admin and not log_admin:
+        return
     conn = get_audit_conn()
     now_utc = datetime.now(timezone.utc).isoformat()
     conn.execute(
@@ -101,7 +116,6 @@ def build_slot_summary(events_df: pd.DataFrame) -> pd.DataFrame:
             last_seen = pd.NaT
             active_days = 0
         else:
-            # Rolling 1-hour count per event timestamp
             counts_1h = [
                 int(((times >= t) & (times < t + pd.Timedelta(hours=1))).sum())
                 for t in times
