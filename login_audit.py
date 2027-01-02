@@ -269,7 +269,7 @@ def build_slot_summary(events_df: pd.DataFrame) -> pd.DataFrame:
             "max_1h_burst": int(max_burst),
             "timezones": tz_list,
             "device_mix": device_mix,
-            "flag_3d_2tz": bool(distinct_devices >= 3 and distinct_tzs >= 2),
+            "flag_3d_2tz": bool(distinct_devices >= 3 or distinct_tzs >= 2),
             "last_seen_utc": last_seen,
             "is_honeypot": label == CANARY_SLOT,
         })
