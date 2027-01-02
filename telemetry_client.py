@@ -1,22 +1,15 @@
 import hashlib
-import json
+from pathlib import Path
 import re
 import streamlit as st
 import streamlit.components.v1 as components
 
 _TZ_RE = re.compile(r"^[A-Za-z_]+(?:/[A-Za-z0-9_+-]+){0,2}$")
-
-
-def _render_js_bridge(html: str, *, height: int = 1) -> None:
-    iframe_fn = getattr(st, "iframe", None)
-    if callable(iframe_fn):
-        try:
-            safe_height = height if isinstance(height, str) else max(1, int(height))
-            iframe_fn(html, height=safe_height)
-            return
-        except (TypeError, ValueError):
-            pass
-    components.html(html, height=max(0, int(height)) if isinstance(height, int) else 0)
+_BRIDGE_DIR = Path(__file__).resolve().parent / "telemetry_bridge"
+_telemetry_component = components.declare_component(
+    "beardy_telemetry_bridge",
+    path=str(_BRIDGE_DIR),
+)
 
 
 def _has_real_telemetry(t: dict) -> bool:
@@ -63,24 +56,43 @@ def _parse_ua(ua: str) -> tuple[str, str, str]:
     return device_type, os_family, browser
 
 
-def _sanitize_telemetry(payload: dict) -> dict:
-    tz = str(payload.get("tz") or "unknown")
+def _context_fallbacks() -> tuple[str | None, str]:
+    locale = None
+    ua = ""
+    ctx = getattr(st, "context", None)
+    if ctx is not None:
+        raw_locale = getattr(ctx, "locale", None)
+        if raw_locale:
+            locale = re.sub(r"[^A-Za-z-]", "", str(raw_locale))[:16] or None
+        headers = getattr(ctx, "headers", None)
+        if headers:
+            ua = str(headers.get("User-Agent") or headers.get("user-agent") or "")
+    return locale, ua
+
+
+def _sanitize_telemetry(payload: dict | None) -> dict:
+    data = payload if isinstance(payload, dict) else {}
+    fallback_locale, fallback_ua = _context_fallbacks()
+
+    tz = str(data.get("tz") or "unknown")
     if not _TZ_RE.match(tz):
         tz = "invalid"
 
-    offset = payload.get("offset")
+    offset = data.get("offset")
     offset_min = (
         int(offset)
         if isinstance(offset, (int, float)) and -900 <= offset <= 900
         else None
     )
 
-    locale = re.sub(r"[^A-Za-z-]", "", str(payload.get("locale") or ""))[:16] or None
-    viewport = re.sub(r"[^0-9x]", "", str(payload.get("viewport") or ""))[:15] or None
+    raw_locale = data.get("locale") or fallback_locale or ""
+    locale = re.sub(r"[^A-Za-z-]", "", str(raw_locale))[:16] or None
+    viewport = re.sub(r"[^0-9x]", "", str(data.get("viewport") or ""))[:15] or None
 
-    device_type, os_family, browser_family = _parse_ua(str(payload.get("ua") or ""))
+    ua = str(data.get("ua") or fallback_ua or "")
+    device_type, os_family, browser_family = _parse_ua(ua)
 
-    raw_dev = str(payload.get("dev_id") or "")
+    raw_dev = str(data.get("dev_id") or "")
     salt = str(st.secrets.get("TELEMETRY_SALT", ""))
     if raw_dev and raw_dev != "no_storage" and salt:
         device_hash = hashlib.sha256(f"{salt}:{raw_dev}".encode("utf-8")).hexdigest()[:16]
@@ -100,67 +112,13 @@ def _sanitize_telemetry(payload: dict) -> dict:
 
 
 def capture_client_telemetry() -> dict:
-    """Reads non-PII browser telemetry once per session via a lightweight JS bridge."""
+    """Reads non-PII browser telemetry via a Streamlit component bridge."""
     cached = st.session_state.get("client_telemetry")
     if isinstance(cached, dict) and _has_real_telemetry(cached):
         return cached
 
-    raw_param = st.query_params.get("telemetry")
-    if raw_param:
-        try:
-            payload = json.loads(raw_param)
-            cleaned = _sanitize_telemetry(payload)
-            if _has_real_telemetry(cleaned):
-                st.session_state["client_telemetry"] = cleaned
-            params = dict(st.query_params)
-            params.pop("telemetry", None)
-            st.query_params.clear()
-            for k, v in params.items():
-                st.query_params[k] = v
-            return cleaned
-        except Exception:
-            pass
-
-    _render_js_bridge(
-        """
-        <script>
-        (function() {
-            const KEY = "beardy_anon_device_id";
-            let devId = "";
-            try {
-                devId = localStorage.getItem(KEY) || "";
-                if (!devId) {
-                    devId = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
-                    localStorage.setItem(KEY, devId);
-                }
-            } catch (e) {
-                devId = "no_storage";
-            }
-
-            const intl = Intl.DateTimeFormat().resolvedOptions();
-            const w = window.innerWidth || 0;
-            const h = window.innerHeight || 0;
-            const bucketW = Math.round(w / 100) * 100;
-            const bucketH = Math.round(h / 100) * 100;
-
-            const data = {
-                dev_id: devId.slice(0, 64),
-                tz: (intl.timeZone || "").slice(0, 64),
-                offset: -new Date().getTimezoneOffset(),
-                locale: (navigator.language || "").slice(0, 16),
-                ua: (navigator.userAgent || "").slice(0, 240),
-                viewport: `${bucketW}x${bucketH}`
-            };
-
-            const url = new URL(window.parent.location.href);
-            if (!url.searchParams.get("telemetry")) {
-                url.searchParams.set("telemetry", JSON.stringify(data));
-                window.parent.location.replace(url.toString());
-            }
-        })();
-        </script>
-        """,
-        height=0,
-    )
-
-    return _sanitize_telemetry({})
+    raw_value = _telemetry_component(default=None, key="beardy_telemetry_bridge")
+    cleaned = _sanitize_telemetry(raw_value)
+    if _has_real_telemetry(cleaned):
+        st.session_state["client_telemetry"] = cleaned
+    return cleaned
