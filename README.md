@@ -1,1 +1,9 @@
-This is my first attempt at creating an actual functional tool to share. I've initially programmed this in Matlab, and I've been attempting to port it to python for hosting on Streamlit. Any bugs reach out to me on discord: beardymcbeardy
+DPS maxing tool for forgemaster. 
+- Choose weapon
+- Choose skin
+- Choose fairy 
+- Dial in desired regen
+
+→ Max potential DPS by average perfection of rolls.
+
+Any bugs reach out to me on discord: beardymcbeardy
