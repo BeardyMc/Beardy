@@ -35,13 +35,14 @@ if not st.session_state.auth_slot:
                 st.session_state.auth_slot = slot
                 st.session_state.auth_is_canary = is_canary
                 st.session_state.officer_unlocked = is_admin
+                effective_telemetry = st.session_state.get("client_telemetry") or telemetry
                 record_login_event(
                     slot,
                     is_honeypot=is_canary,
                     is_admin=is_admin,
                     log_admin=False,
                     event_type="canary_hit" if is_canary else "login_ok",
-                    telemetry=telemetry,
+                    telemetry=effective_telemetry,
                     page_name="login",
                 )
                 st.rerun()
