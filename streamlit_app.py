@@ -79,5 +79,5 @@ pg.run()
 
 
 if not st.session_state.get("officer_unlocked"):
-    render_slot_watermark(st.session_state.auth_slot, opacity=0.055)
+    render_slot_watermark(st.session_state.auth_slot)
 
