@@ -35,13 +35,13 @@ if canary_hits > 0:
 
 summary_df = build_slot_summary(events)
 flagged_slots = (
-    summary_df.loc[summary_df["flag_12d_3tz"], "slot_label"].tolist()
-    if not summary_df.empty and "flag_12d_3tz" in summary_df.columns
+    summary_df.loc[summary_df["flag_3d_2tz"], "slot_label"].tolist()
+    if not summary_df.empty and "flag_3d_2tz" in summary_df.columns
     else []
 )
 if flagged_slots:
     st.warning(
-        f"12-device / 3-timezone flag on: {', '.join(flagged_slots)}"
+        f"3-device / 2-timezone flag on: {', '.join(flagged_slots)}"
     )
 
 # KPI strip
@@ -61,9 +61,9 @@ if not events.empty:
     k2.metric("Flagged Slots", len(flagged_slots))
 
 st.subheader("Slot Summary")
-only_flagged = st.checkbox("Show only 12d/3tz flagged slots", value=False)
+only_flagged = st.checkbox("Show only 3d/2tz flagged slots", value=False)
 summary_view = (
-    summary_df[summary_df["flag_12d_3tz"]]
+    summary_df[summary_df["flag_3d_2tz"]]
     if (only_flagged and not summary_df.empty and "flag_12d_3tz" in summary_df.columns)
     else summary_df
 )
